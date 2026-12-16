@@ -69,6 +69,7 @@
 
 **Verre**
 - **Plugin Hyprland** (`plugin/`) : donne au shell l'image de ce qui se trouve derrière ses fenêtres pour un verre plus fidèle. Il est installé et chargé automatiquement avec le shell, et reste utilisable seul dans tes propres projets (`plugin/README.md`).
+- **Verre d'eau** : une vraie surface d'eau simulée sur le verre (Réglages → Apparence) : Calme, Pluie, Cascade, Tourbillon et Lagon. Les vagues réagissent au pointeur.
 - **Repli** : sans le plugin, le shell utilise une capture classique et te le signale par une notification.
 
 **Autres**

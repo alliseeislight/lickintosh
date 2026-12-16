@@ -212,6 +212,38 @@ ContentPage {
     }
 
     ContentSection {
+        visible: Theme.mode === "glass"
+        title: I18n.tr("Verre d'eau")
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 20
+
+            Repeater {
+                model: [
+                    { id: "", label: "Verre standard", tint: "#40ffffff" },
+                    { id: "calme", label: "Calme", tint: "#4088c8ff" },
+                    { id: "pluie", label: "Pluie", tint: "#406fb0e8" },
+                    { id: "cascade", label: "Cascade", tint: "#4098d8ff" },
+                    { id: "tourbillon", label: "Tourbillon", tint: "#4070a8e0" },
+                    { id: "lagon", label: "Lagon", tint: "#4060e0d0" }
+                ]
+
+                delegate: StyleTile {
+                    required property var modelData
+
+                    label: I18n.tr(modelData.label)
+                    selected: Theme.waterStyle === modelData.id
+                    palette: "glass"
+                    windowTint: modelData.tint
+                    sidebarTint: modelData.tint
+                    onPicked: ShellConfig.options.glass.waterStyle = modelData.id
+                }
+            }
+        }
+    }
+
+    ContentSection {
         title: I18n.tr("Personnalisation du style")
 
         ParamSlider {

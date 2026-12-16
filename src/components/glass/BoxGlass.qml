@@ -67,7 +67,7 @@ Item {
         anchors.fill: parent
         active: box.glassed
 
-        sourceComponent: TahoeGlass {
+        sourceComponent: GlassSurface {
             backdrop: box.backdrop
             cornerRadius: box.radius
             autoDarken: !(box.backdrop && box.backdrop.flat === true)

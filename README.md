@@ -64,6 +64,7 @@
 
 **Glass**
 - **Hyprland plugin** (`plugin/`): gives the shell the image of what is behind its windows for a more faithful glass effect. It is installed and loaded automatically with the shell, and can be used on its own in your projects (`plugin/README.md`).
+- **Water glass**: a real simulated water surface on the glass (Settings → Appearance): Calm, Rain, Cascade, Whirlpool and Lagoon. The waves react to the pointer.
 - **Fallback**: without the plugin, the shell uses a classic capture and tells you with a notification.
 
 **Other**
