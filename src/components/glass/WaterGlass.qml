@@ -111,7 +111,7 @@ Item {
                 return
             var gx = root.screenPosition.x + hover.point.position.x * root.extentScale
             var gy = root.screenPosition.y + hover.point.position.y * root.extentScale
-            root.water.wake(gx / root.screenSize.width, gy / root.screenSize.height, Math.max(0.006, Math.min(0.02, Math.min(root.effectiveWidth, root.effectiveHeight) * 0.5 / root.screenSize.width)))
+            root.water.wake(gx / root.screenSize.width, gy / root.screenSize.height, Math.max(0.01, Math.min(0.025, Math.min(root.effectiveWidth, root.effectiveHeight) * 0.5 / root.screenSize.width)))
         }
     }
 

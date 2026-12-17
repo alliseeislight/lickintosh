@@ -53,7 +53,7 @@ Item {
     readonly property real modesY: fan.labelAY + fan.labelH + 8
     readonly property real labelBY: fan.modesY + fan.modes.length * fan.unit + 8
     readonly property real waterY: fan.labelBY + fan.labelH + 8
-    readonly property real labelCY: fan.waterY + fan.waterK * Math.ceil(fan.waterItems.length / 2) * fan.unit + 4
+    readonly property real labelCY: fan.waterY + fan.waterK * fan.waterItems.length * fan.unit + 4
     readonly property real hyprY: fan.labelCY + fan.labelH + 8
     readonly property real contentH: fan.hyprY + fan.hyprK * fan.hyprItems.length * fan.unit + 8
 
@@ -187,9 +187,7 @@ Item {
             required property int index
             order: 2 + fan.modes.length + waterDrop.index
             showK: fan.waterK
-            targetY: fan.waterY + Math.floor(waterDrop.index / 2) * fan.unit * fan.waterK
-            x: fan.slotX + (waterDrop.index % 2) * (fan.halfW + fan.gap)
-            width: fan.halfW
+            targetY: fan.waterY + waterDrop.index * fan.unit * fan.waterK
             height: fan.pillH
 
             ThemePill {

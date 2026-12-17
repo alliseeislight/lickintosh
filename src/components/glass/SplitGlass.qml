@@ -62,7 +62,7 @@ Item {
                 return
             var gx = root.screenOrigin.x + hover.point.position.x
             var gy = root.screenOrigin.y + hover.point.position.y
-            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.01)
+            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.012)
         }
     }
 
@@ -164,7 +164,7 @@ Item {
         property vector2d blurSize: Qt.vector2d(root.width, root.height)
         property vector2d backgroundSize: root.backdrop ? Qt.vector2d(root.backdrop.screenSize.width, root.backdrop.screenSize.height) : Qt.vector2d(1, 1)
         property vector2d screenOrigin: Qt.vector2d(root.screenOrigin.x, root.screenOrigin.y)
-        property vector2d simTexel: root.water ? Qt.vector2d(1 / root.water.simWidth, 1 / root.water.simHeight) : Qt.vector2d(0.01, 0.01)
+        property vector2d simTexel: root.water ? Qt.vector2d(1 / root.water.simWidth, 1 / root.water.simHeight) : Qt.vector2d(0.01, 0.012)
         property real time: root.water ? root.water.time : 0
         property real swell: root.water ? root.water.preset.swell : 0
         property real causticGain: root.water ? root.water.preset.caustic : 1

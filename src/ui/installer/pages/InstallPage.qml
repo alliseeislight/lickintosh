@@ -33,6 +33,12 @@ ContentPage {
             checked: InstallerState.optLaunch
             onToggled: v => InstallerState.optLaunch = v
         }
+        ConfigSwitch {
+            text: I18n.tr("Compiler le plugin avec hyprpm")
+            description: I18n.tr("Recompilation automatique après une mise à jour de Hyprland. Désactivé : compilation locale. En cas d'échec, la compilation locale prend le relais.")
+            checked: InstallerState.optHyprpm
+            onToggled: v => InstallerState.optHyprpm = v
+        }
     }
 
     CFText {

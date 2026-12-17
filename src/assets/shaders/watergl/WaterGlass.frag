@@ -208,14 +208,14 @@ void main()
         float cy = curtain(sp + vec2(0.0, e * 4.0), fall) - curtain(sp - vec2(0.0, e * 4.0), fall);
         float fy = v_TexCoord.y;
         float ae = mix(0.12, 0.8, smoothstep(0.0, 0.95, fy));
-        extra += vec2(cx * 26.0, cy * 6.0) * px;
+        extra += vec2(cx * 11.0, cy * 3.0) * px;
         shade = 0.9 + 0.2 * c0;
         float fine = vn(vec2(sp.x * 0.9, sp.y * 0.05 - fall * 2.6));
-        foam = smoothstep(0.66 - 0.3 * ae, 0.86 - 0.22 * ae, c0 + 0.12 * fine) * (0.35 + 0.65 * ae);
+        foam = smoothstep(0.74 - 0.26 * ae, 0.92 - 0.2 * ae, c0 + 0.1 * fine) * (0.2 + 0.7 * ae * ae);
         glint = max(cx, 0.0) * 9.0 * (0.4 + ae);
         float mist = smoothstep(0.72, 1.0, fy);
-        float churn = vn(vec2(sp.x * 0.16, sp.y * 0.16 - fall * 1.7)) * vn(vec2(sp.x * 0.36 + 11.0, sp.y * 0.3 + fall * 1.1) + 5.0);
-        foam = max(foam, mist * smoothstep(0.08, 0.3, churn));
+        float churn = vn(vec2(sp.x * 0.07, sp.y * 0.07 - fall * 1.2)) * 0.6 + vn(vec2(sp.x * 0.15 + 11.0, sp.y * 0.12 + fall * 0.8)) * 0.4;
+        foam = max(foam, mist * smoothstep(0.35, 0.75, churn) * 0.8);
     }
 
     float edge = smoothstep(-26.0, 0.0, d);
@@ -228,7 +228,7 @@ void main()
     vec3 refracted;
 
     if (vortexAmount > 0.0) {
-        float cells = clamp(floor(halfSize.x / max(halfSize.y, 1.0) / 1.2 + 0.5), 1.0, 6.0);
+        float cells = 1.0;
         float cellW = blurSize.x / cells;
         float idx = clamp(floor((pos.x + halfSize.x) / cellW), 0.0, cells - 1.0);
         vec2 cp = vec2(pos.x + halfSize.x - (idx + 0.5) * cellW, pos.y);
@@ -290,8 +290,8 @@ void main()
     float crest = smoothstep(0.3, 0.7, abs(h) * 3.0) * min(causticGain, 1.0);
     col = mix(col, vec3(0.96, 0.98, 1.0), crest * 0.28);
 
-    col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.82 * streak);
-    col += vec3(1.0) * glint * 0.18 * streak;
+    col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.6 * streak);
+    col += vec3(1.0) * glint * 0.1 * streak;
     col = mix(col, vec3(0.95, 0.98, 1.0), clamp(arms, 0.0, 1.0) * 0.55 * vortexAmount);
     col += vec3(1.0) * eyeRim * 0.3 * vortexAmount;
 

@@ -40,7 +40,7 @@ void main()
               + texture(prevState, u - vec2(texel.x, 0.0)).r
               + texture(prevState, u + vec2(0.0, texel.y)).r
               + texture(prevState, u - vec2(0.0, texel.y)).r;
-    float next = (sum * 0.5 - prev) * damping;
+    float next = (2.0 * cur + 0.14 * (sum - 4.0 * cur) - prev) * damping;
     next += splat(drop0) + splat(drop1) + splat(drop2) + splat(drop3);
     fragColor = vec4(next, cur, 0.0, 1.0) * qt_Opacity;
 }

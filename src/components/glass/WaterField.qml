@@ -46,9 +46,9 @@ Item {
         if (root.lastX >= 0) {
             var dx = nx - root.lastX
             var dy = ny - root.lastY
-            var n = Math.min(10, Math.ceil(Math.hypot(dx * 1.6, dy) * 120))
+            var n = Math.min(4, Math.ceil(Math.hypot(dx * 1.6, dy) * 60))
             for (var i = 1; i <= n; i++)
-                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, radius, 0.045)
+                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, radius, 0.012)
         }
         root.lastX = nx
         root.lastY = ny
@@ -158,7 +158,7 @@ Item {
         property vector2d texel: Qt.vector2d(1 / root.simWidth, 1 / root.simHeight)
         property vector2d flow: Qt.vector2d(0, root.preset.flow)
         property real aspect: root.screenSize.width / Math.max(1, root.screenSize.height)
-        property real damping: 0.9935
+        property real damping: 0.985
         property real advance: 0
 
         vertexShader: Qt.resolvedUrl(Quickshell.shellDir + "/assets/shaders/watergl/WaterSim.vert.qsb")

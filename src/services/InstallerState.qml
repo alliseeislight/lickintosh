@@ -31,6 +31,7 @@ Singleton {
     property string notice: ""
     property bool optLaunch: true
     property bool keepHypr: false
+    property bool optHyprpm: true
     property string chosenChannel: ""
     property string currentBranch: ""
     readonly property string savedChannel: ShellConfig.options.updates.channel
@@ -204,6 +205,7 @@ Singleton {
         var a = ["--cli", "-y"]
         if (!optLaunch) a.push("--no-launch")
         if (keepHypr) a.push("--no-hypr")
+        if (!optHyprpm) a.push("--plugin-local")
         return a
     }
 
@@ -228,7 +230,7 @@ Singleton {
     function install() { runMain("install", shRoot(installArgs().concat(["--reinstall"]))) }
     function update() {
         var b = branch !== "" ? branch : "main"
-        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch -q origin \"$2\" && git -C \"$1\" checkout -q \"$2\" && git -C \"$1\" pull -q --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
+        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch -q origin \"$2\" && git -C \"$1\" checkout -q \"$2\" && git -C \"$1\" pull -q --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch" + (keepHypr ? " --no-hypr" : "") + (optHyprpm ? "" : " --plugin-local"), "sh", repoDir, b])
     }
     function rebuildPlugin() { runMain("plugin", ["env", "LICKINTOSH_REPO=" + repoDir, "sh", repoDir + "/src/tools/lickintosh-plugin", "rebuild"]) }
     function doctor() { runMain("doctor", sh(["--doctor"])) }
