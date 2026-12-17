@@ -190,7 +190,7 @@ Scope {
 
     readonly property int _lastVisibleRow: ControlCatalog.shownRows - 1
 
-    readonly property int _visibleGridHeight: Math.max((box*(_lastVisibleRow+1)) + (boxMargin*(_lastVisibleRow+1)) + boxMargin, (themeOpened || themeClosing) ? 640 : 0)
+    readonly property int _visibleGridHeight: Math.max((box*(_lastVisibleRow+1)) + (boxMargin*(_lastVisibleRow+1)) + boxMargin, (themeOpened || themeClosing) ? themeFan.contentH : 0)
 
     readonly property color glassColor: "transparent"
     readonly property color textColor:  "#ffffff"
@@ -1870,7 +1870,7 @@ Scope {
                     ThemeFan {
                         id: themeFan
                         width: root.gridImplicitWidth
-                        height: 640
+                        height: themeFan.contentH
                         z: 120
                         open: root.themeOpened
                         glassBackdrop: ccBackdrop

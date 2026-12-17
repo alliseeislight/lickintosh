@@ -11,8 +11,8 @@ Item {
     property Item glassBackdrop: null
 
     readonly property real pillW: 270
-    readonly property real pillH: 46
-    readonly property real gap: 10
+    readonly property real pillH: 40
+    readonly property real gap: 6
     readonly property real slotX: (width - fan.pillW) / 2
     readonly property real labelH: 18
 
@@ -30,12 +30,24 @@ Item {
         return l
     }
 
-    readonly property int total: 2 + fan.modes.length + fan.hyprItems.length
+    readonly property var waterItems: [
+        { id: "calme", label: "Calme" },
+        { id: "pluie", label: "Pluie" },
+        { id: "cascade", label: "Cascade" },
+        { id: "tourbillon", label: "Tourbillon" },
+        { id: "lagon", label: "Lagon" }
+    ]
+
+    readonly property int total: 3 + fan.modes.length + fan.hyprItems.length + fan.waterItems.length
 
     readonly property real labelAY: 6
     readonly property real modesY: fan.labelAY + fan.labelH + 8
     readonly property real labelBY: fan.modesY + fan.modes.length * (fan.pillH + fan.gap) + 8
     readonly property real hyprY: fan.labelBY + fan.labelH + 8
+    readonly property real labelCY: fan.hyprY + fan.hyprItems.length * (fan.pillH + fan.gap) + 4
+    readonly property real waterY: fan.labelCY + fan.labelH + 8
+    readonly property real halfW: (fan.pillW - fan.gap) / 2
+    readonly property real contentH: fan.waterY + Math.ceil(fan.waterItems.length / 2) * (fan.pillH + fan.gap) + 8
 
     readonly property real stagger: 45
     readonly property real itemDur: 460
@@ -139,6 +151,49 @@ Item {
                 label: hyprDrop.modelData.label
                 picked: hyprDrop.modelData.id === "" ? !Theme.compositorBlur : Theme.blurPreset === hyprDrop.modelData.id
                 onActivated: Theme.setBlurPreset(hyprDrop.modelData.id)
+            }
+        }
+    }
+
+    Drop {
+        order: 2 + fan.modes.length + fan.hyprItems.length
+        targetY: fan.labelCY
+        height: fan.labelH
+
+        CFText {
+            x: 6
+            text: I18n.tr("Verre d'eau")
+            font.pixelSize: 13
+            font.weight: Font.Bold
+            color: Theme.ink(parent, true)
+        }
+    }
+
+    Repeater {
+        model: fan.waterItems
+
+        delegate: Drop {
+            id: waterDrop
+            required property var modelData
+            required property int index
+            order: 3 + fan.modes.length + fan.hyprItems.length + waterDrop.index
+            targetY: fan.waterY + Math.floor(waterDrop.index / 2) * (fan.pillH + fan.gap)
+            x: fan.slotX + (waterDrop.index % 2) * (fan.halfW + fan.gap)
+            width: fan.halfW
+            height: fan.pillH
+
+            ThemePill {
+                anchors.fill: parent
+                glassBackdrop: fan.glassBackdrop
+                label: I18n.tr(waterDrop.modelData.label)
+                picked: Theme.waterStyle === waterDrop.modelData.id
+                onActivated: {
+                    if (Theme.compositorBlur)
+                        Theme.setBlurPreset("")
+                    if (Theme.mode !== "glass")
+                        Theme.setMode("glass")
+                    ShellConfig.options.glass.waterStyle = Theme.waterStyle === waterDrop.modelData.id ? "" : waterDrop.modelData.id
+                }
             }
         }
     }
