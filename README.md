@@ -100,6 +100,7 @@ The installer is written for fish. `./setup.sh` works from any shell: if fish is
 | `--skip-deps` | Doesn't check or install dependencies |
 | `--no-launch` | Doesn't try to start the shell at the end |
 | `--no-hypr` | Keeps your Hyprland configuration (the plugin is still installed) |
+| `--plugin-hyprpm` / `--plugin-local` | Builds the plugin with hyprpm only, or locally only (asked when neither is given) |
 | `--reinstall` | Reinstalls everything, even if the version is up to date |
 | `--cli` | Terminal flow instead of the graphical installer |
 | `--doctor` | Checks the whole setup (session, Hyprland, Quickshell modules, tools, services, installed files, recent errors) and explains each problem |

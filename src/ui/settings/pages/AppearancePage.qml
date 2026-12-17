@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.components
 import qs.services
@@ -212,38 +213,6 @@ ContentPage {
     }
 
     ContentSection {
-        visible: Theme.mode === "glass"
-        title: I18n.tr("Verre d'eau")
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: 20
-
-            Repeater {
-                model: [
-                    { id: "", label: "Verre standard", tint: "#40ffffff" },
-                    { id: "calme", label: "Calme", tint: "#4088c8ff" },
-                    { id: "pluie", label: "Pluie", tint: "#406fb0e8" },
-                    { id: "cascade", label: "Cascade", tint: "#4098d8ff" },
-                    { id: "tourbillon", label: "Tourbillon", tint: "#4070a8e0" },
-                    { id: "lagon", label: "Lagon", tint: "#4060e0d0" }
-                ]
-
-                delegate: StyleTile {
-                    required property var modelData
-
-                    label: I18n.tr(modelData.label)
-                    selected: Theme.waterStyle === modelData.id
-                    palette: "glass"
-                    windowTint: modelData.tint
-                    sidebarTint: modelData.tint
-                    onPicked: ShellConfig.options.glass.waterStyle = modelData.id
-                }
-            }
-        }
-    }
-
-    ContentSection {
         title: I18n.tr("Personnalisation du style")
 
         ParamSlider {
@@ -434,6 +403,70 @@ ContentPage {
     }
 
     ContentSection {
+        visible: Theme.mode === "glass"
+        title: I18n.tr("Poséidon")
+
+        CFText {
+            Layout.fillWidth: true
+            text: I18n.tr("Un verre qui se comporte comme de l'eau. Désactivé avec un thème de flou Hyprland.")
+            font.pixelSize: 12
+            gray: true
+            wrapMode: Text.WordWrap
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Repeater {
+                model: [
+                    { id: "", label: "Verre standard" },
+                    { id: "calme", label: "Calme" },
+                    { id: "pluie", label: "Pluie" },
+                    { id: "cascade", label: "Cascade" },
+                    { id: "tourbillon", label: "Tourbillon" },
+                    { id: "lagon", label: "Lagon" }
+                ]
+
+                delegate: Rectangle {
+                    id: chip
+
+                    required property var modelData
+                    readonly property bool picked: Theme.waterStyle === chip.modelData.id
+
+                    implicitWidth: _chipLabel.implicitWidth + 32
+                    implicitHeight: 34
+                    radius: 17
+                    color: chip.picked ? Theme.accent : (_chipMouse.containsMouse ? "#24ffffff" : "#18ffffff")
+                    border.width: 1
+                    border.color: chip.picked ? "transparent" : "#14ffffff"
+
+                    CFText {
+                        id: _chipLabel
+                        anchors.centerIn: parent
+                        text: I18n.tr(chip.modelData.label)
+                        font.pixelSize: 13
+                        font.weight: chip.picked ? Font.DemiBold : Font.Normal
+                        color: chip.picked ? Theme.onAccent : Theme.textPrimary
+                    }
+
+                    MouseArea {
+                        id: _chipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (chip.modelData.id !== "" && Theme.compositorBlur)
+                                Theme.setBlurPreset("")
+                            ShellConfig.options.glass.waterStyle = chip.modelData.id
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ContentSection {
         title: I18n.tr("Thème de flou Hyprland")
 
         CFText {
@@ -482,6 +515,57 @@ ContentPage {
             font.pixelSize: 12
             gray: true
             wrapMode: Text.WordWrap
+        }
+
+        CFText {
+            Layout.fillWidth: true
+            text: I18n.tr("Plugin de flou : compiler avec hyprpm (recompilé après une mise à jour de Hyprland) ou en local.")
+            font.pixelSize: 12
+            gray: true
+            wrapMode: Text.WordWrap
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Repeater {
+                model: [
+                    { arg: "--plugin-hyprpm", label: "Compiler avec hyprpm" },
+                    { arg: "--plugin-local", label: "Compiler en local" }
+                ]
+
+                delegate: Rectangle {
+                    id: build
+
+                    required property var modelData
+
+                    implicitWidth: _buildLabel.implicitWidth + 32
+                    implicitHeight: 34
+                    radius: 17
+                    color: _buildMouse.containsMouse ? "#24ffffff" : "#18ffffff"
+                    border.width: 1
+                    border.color: "#14ffffff"
+
+                    CFText {
+                        id: _buildLabel
+                        anchors.centerIn: parent
+                        text: I18n.tr(build.modelData.label)
+                        font.pixelSize: 13
+                    }
+
+                    MouseArea {
+                        id: _buildMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["sh", "-c",
+                            "r=$(cat \"$HOME/.local/share/lickintosh/repo\") && notify-send -a Lickintosh 'Plugin de flou' 'Compilation en cours' && " +
+                            "if LICKINTOSH_ROOT_CMD=pkexec fish \"$r/setup.fish\" --cli -y --no-launch --no-hypr --skip-deps $1 >/dev/null 2>&1; then notify-send -a Lickintosh 'Plugin de flou' 'Plugin compilé'; " +
+                            "else notify-send -u critical -a Lickintosh 'Plugin de flou' 'Échec de la compilation'; fi", "sh", build.modelData.arg])
+                    }
+                }
+            }
         }
 
         CFText {

@@ -30,6 +30,13 @@ layout(std140, binding = 0) uniform buf {
     float highlightStrength;
     float darkThreshold;
     float darkStrength;
+    float shapeMode;
+    vec4 bar;
+    float barRadius;
+    vec4 bud0;
+    vec4 bud1;
+    vec4 bud2;
+    vec4 bud3;
 };
 
 const float PI = 3.14159265;
@@ -64,6 +71,79 @@ vec2 rot(vec2 d, float a)
     return vec2(c * d.x - s * d.y, s * d.x + c * d.y);
 }
 
+float hash21(vec2 p)
+{
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float vn(vec2 x)
+{
+    vec2 i = floor(x);
+    vec2 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float curtain(vec2 sp, float t)
+{
+    float a = vn(vec2(sp.x * 0.11, sp.y * 0.012 - t * 1.0));
+    float b = vn(vec2(sp.x * 0.23 + 7.0, sp.y * 0.018 - t * 1.5));
+    float c = vn(vec2(sp.x * 0.47 + 3.0, sp.y * 0.03 - t * 2.2));
+    return a * 0.5 + b * 0.32 + c * 0.18;
+}
+
+float causticNet(vec2 sp, float t)
+{
+    vec2 p = sp * 0.011;
+    vec2 i = p;
+    float c = 0.0;
+    for (int n = 0; n < 4; n++) {
+        float tt = t * 0.45 * (1.0 - 3.5 / float(n + 1));
+        i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+        c += 1.0 / length(vec2(p.x / (sin(i.x + tt) + 0.0001), p.y / (cos(i.y + tt) + 0.0001)));
+    }
+    c = 1.17 - pow(c * 0.25, 1.4);
+    return pow(clamp(abs(c), 0.0, 1.0), 8.0);
+}
+
+float sdRoundBox(vec2 p, vec2 halfSize, float r)
+{
+    vec2 q = abs(p) - halfSize + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float smoothUnion(float a, float b, float k)
+{
+    if (k <= 0.001)
+        return min(a, b);
+    float h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+}
+
+float budField(float d, vec2 p, vec4 bud)
+{
+    if (bud.z <= 0.01)
+        return d;
+    return smoothUnion(d, length(p - bud.xy) - bud.z, bud.w);
+}
+
+float splitField(vec2 p)
+{
+    vec2 hs = bar.zw * 0.5;
+    float d = sdRoundBox(p - (bar.xy + hs), hs, min(barRadius, min(hs.x, hs.y)));
+    d = budField(d, p, bud0);
+    d = budField(d, p, bud1);
+    d = budField(d, p, bud2);
+    d = budField(d, p, bud3);
+    return d;
+}
+
 vec3 sceneAt(vec2 u)
 {
     vec2 c = clamp(u, 0.0, 1.0);
@@ -81,14 +161,25 @@ void main()
     vec2 pos = (v_TexCoord - 0.5) * blurSize;
     vec2 uv = (screenOrigin + v_TexCoord * blurSize) / backgroundSize;
 
-    float d = rrDistance(pos, halfSize, cornerRadius);
+    float d;
+    vec2 outN;
+    if (shapeMode > 0.5) {
+        vec2 ip = v_TexCoord * blurSize;
+        d = splitField(ip);
+        vec2 gr = vec2(splitField(ip + vec2(1.0, 0.0)) - splitField(ip - vec2(1.0, 0.0)),
+                       splitField(ip + vec2(0.0, 1.0)) - splitField(ip - vec2(0.0, 1.0)));
+        outN = length(gr) > 0.0001 ? normalize(gr) : vec2(0.0, -1.0);
+    } else {
+        d = rrDistance(pos, halfSize, cornerRadius);
+        outN = rrNormal(pos, halfSize, cornerRadius);
+    }
     float mask = rrCoverage(d);
     if (mask <= 0.0)
         discard;
 
-    vec2 outN = rrNormal(pos, halfSize, cornerRadius);
     float aspect = backgroundSize.x / backgroundSize.y;
     vec2 px = 1.0 / backgroundSize;
+    vec2 sp = uv * backgroundSize;
 
     float h = texture(heightTex, uv).r;
     float hl = texture(heightTex, uv - vec2(simTexel.x, 0.0)).r;
@@ -100,18 +191,31 @@ void main()
 
     vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
     vec2 sw = swell * vec2(
-        sin(p.x * 9.0 + time * 0.9) * 0.5 + sin(p.y * 13.0 - time * 1.1 + p.x * 4.0) * 0.4 + sin((p.x + p.y) * 21.0 + time * 1.7) * 0.2,
-        cos(p.y * 8.0 - time * 0.8) * 0.5 + cos(p.x * 15.0 + time * 1.2) * 0.35 + cos((p.x - p.y) * 19.0 - time * 1.5) * 0.2);
-    vec2 gg = g * 4.6 * waveGain + sw * 0.034;
+        sin(p.x * 7.0 + time * 0.7) * 0.5 + sin(p.y * 11.0 - time * 0.85 + p.x * 3.0) * 0.4,
+        cos(p.y * 6.0 - time * 0.65) * 0.5 + cos(p.x * 12.0 + time * 0.9) * 0.35);
+    vec2 gg = g * 4.6 * waveGain + sw * 0.03;
 
     float fall = time * fallSpeed;
-    float strand = 0.0;
+    float foam = 0.0;
+    float glint = 0.0;
+    float shade = 1.0;
+    vec2 extra = vec2(0.0);
+
     if (streak > 0.0) {
-        float lane = sin(p.x * 52.0 + sin(p.y * 5.0 - fall * 0.35) * 2.0);
-        float pulse = 0.6 + 0.4 * sin(p.y * 8.0 - fall);
-        gg += streak * vec2(0.05 * lane * pulse, 0.01 * sin(p.x * 37.0 - fall * 0.6));
-        float fil = pow(0.5 + 0.5 * sin(p.x * 140.0 + sin(p.x * 31.0) * 3.0), 12.0);
-        strand = fil * (0.5 + 0.5 * sin(p.y * 10.0 - fall * 1.2)) * streak;
+        float e = 1.6;
+        float c0 = curtain(sp, fall);
+        float cx = curtain(sp + vec2(e, 0.0), fall) - curtain(sp - vec2(e, 0.0), fall);
+        float cy = curtain(sp + vec2(0.0, e * 4.0), fall) - curtain(sp - vec2(0.0, e * 4.0), fall);
+        float fy = v_TexCoord.y;
+        float ae = mix(0.12, 0.8, smoothstep(0.0, 0.95, fy));
+        extra += vec2(cx * 26.0, cy * 6.0) * px;
+        shade = 0.9 + 0.2 * c0;
+        float fine = vn(vec2(sp.x * 0.9, sp.y * 0.05 - fall * 2.6));
+        foam = smoothstep(0.66 - 0.3 * ae, 0.86 - 0.22 * ae, c0 + 0.12 * fine) * (0.35 + 0.65 * ae);
+        glint = max(cx, 0.0) * 9.0 * (0.4 + ae);
+        float mist = smoothstep(0.72, 1.0, fy);
+        float churn = vn(vec2(sp.x * 0.16, sp.y * 0.16 - fall * 1.7)) * vn(vec2(sp.x * 0.36 + 11.0, sp.y * 0.3 + fall * 1.1) + 5.0);
+        foam = max(foam, mist * smoothstep(0.08, 0.3, churn));
     }
 
     float edge = smoothstep(-26.0, 0.0, d);
@@ -119,7 +223,8 @@ void main()
 
     float funnel = 0.0;
     float arms = 0.0;
-    vec2 off = -gg * 0.5 * vec2(1.0 / aspect, 1.0) + bevelOff;
+    float eyeRim = 0.0;
+    vec2 off = -gg * 0.5 * vec2(1.0 / aspect, 1.0) + bevelOff + extra;
     vec3 refracted;
 
     if (vortexAmount > 0.0) {
@@ -127,64 +232,81 @@ void main()
         float cellW = blurSize.x / cells;
         float idx = clamp(floor((pos.x + halfSize.x) / cellW), 0.0, cells - 1.0);
         vec2 cp = vec2(pos.x + halfSize.x - (idx + 0.5) * cellW, pos.y);
-        float R = min(cellW * 0.5, halfSize.y) * 0.95;
+        float R = min(cellW * 0.5, halfSize.y) * 0.98;
         float dir = mod(idx, 2.0) < 0.5 ? 1.0 : -1.0;
         float r = length(cp);
-        float rc = R * 0.3;
-        float fade = smoothstep(R, R * 0.55, r);
-        float rate = dir * spin * fade / (0.25 + (r * r) / (rc * rc));
-        float period = 6.0;
+        float rn = r / R;
+        float fade = smoothstep(1.0, 0.7, rn);
+        float rate = dir * spin * 1.3 / (0.12 + pow(rn, 1.4));
+        float period = 5.0;
         float ph0 = fract(time / period);
         float ph1 = fract(time / period + 0.5);
         float w0 = 1.0 - abs(2.0 * ph0 - 1.0);
-        vec2 d0 = rot(cp, rate * ph0 * period) - cp;
-        vec2 d1 = rot(cp, rate * ph1 * period) - cp;
+        vec2 q0 = rot(cp, rate * ph0 * period);
+        vec2 q1 = rot(cp, rate * ph1 * period);
+        vec2 d0 = q0 - cp;
+        vec2 d1 = q1 - cp;
         vec3 c0 = dispersed(uv + d0 * px, off);
         vec3 c1 = dispersed(uv + d1 * px, off);
         refracted = mix(c1, c0, w0);
-        funnel = vortexAmount * exp(-pow(r / (R * 0.45), 2.0));
-        float theta = atan(cp.y, cp.x);
-        arms = vortexAmount * fade * pow(0.5 + 0.5 * sin(dir * theta * 3.0 + log(r / R + 0.05) * 6.0 - time * 1.4), 6.0);
-        vec2 slope = (r > 0.5 ? cp / r : vec2(0.0)) * (r / R) * exp(-pow(r / (R * 0.55), 2.0)) * fade;
-        gg += slope * 0.55 * vortexAmount;
+
+        float th0 = atan(q0.y, q0.x);
+        float th1 = atan(q1.y, q1.x);
+        float lr = log(rn + 0.04);
+        float a0 = 0.5 + 0.5 * sin(5.0 * th0 + 4.0 * sin(3.0 * th0 + lr * 3.0) + lr * 5.0);
+        float a1 = 0.5 + 0.5 * sin(5.0 * th1 + 4.0 * sin(3.0 * th1 + lr * 3.0) + lr * 5.0);
+        float f0 = 0.5 + 0.5 * sin(13.0 * th0 + lr * 9.0 + 2.0 * sin(7.0 * th0));
+        float f1 = 0.5 + 0.5 * sin(13.0 * th1 + lr * 9.0 + 2.0 * sin(7.0 * th1));
+        float aa = mix(a1, a0, w0);
+        float ff = mix(f1, f0, w0);
+        arms = fade * (pow(aa, 3.0) * 0.8 + pow(ff, 8.0) * 0.5) * smoothstep(0.08, 0.3, rn);
+        funnel = exp(-pow(rn / 0.42, 2.0));
+        eyeRim = exp(-pow((rn - 0.17) / 0.05, 2.0)) * fade;
+        vec2 radial = r > 0.5 ? cp / r : vec2(0.0);
+        gg += radial * (rn * exp(-pow(rn / 0.6, 2.0))) * 0.9 * fade;
+        gg += vec2(-radial.y, radial.x) * dir * 0.12 * fade * (aa - 0.5);
         off = -gg * 0.5 * vec2(1.0 / aspect, 1.0) + bevelOff;
     } else {
         refracted = dispersed(uv, off);
     }
 
-    float depth = 0.5 + 0.5 * clamp(-h * 6.0, -1.0, 1.0);
-    vec3 tint = mix(vec3(0.84, 0.95, 1.02), vec3(0.58, 0.83, 0.95), depth * 0.6);
-    vec3 col = refracted * tint;
-    col = mix(vec3(dot(col, vec3(0.3, 0.6, 0.1))), col, 1.12);
+    vec3 col = refracted * shade;
+    col = mix(vec3(dot(col, vec3(0.3, 0.6, 0.1))), col, 1.06);
     if (tintMode > 1.5)
         col = col * vec3(0.5, 0.95, 1.05) + vec3(0.0, 0.035, 0.05);
-    col *= 1.0 - 0.38 * funnel;
+    col *= 1.0 - 0.55 * funnel * vortexAmount;
 
     vec3 N = normalize(vec3(-gg, 1.0));
     vec3 L = normalize(vec3(0.35, -0.5, 0.8));
     vec3 Rf = reflect(vec3(0.0, 0.0, -1.0), N);
-    vec3 sky = mix(vec3(0.55, 0.75, 0.95), vec3(0.95, 0.98, 1.0), 0.5 + 0.5 * Rf.y);
+    vec3 sky = mix(vec3(0.82, 0.86, 0.9), vec3(0.97, 0.98, 1.0), 0.5 + 0.5 * Rf.y);
     float F = 0.03 + 0.97 * pow(1.0 - N.z, 3.0);
     float spec = pow(max(dot(Rf, L), 0.0), 90.0) * 1.3 + pow(max(dot(Rf, L), 0.0), 14.0) * 0.12;
-    col = mix(col, sky, clamp(F * 4.0, 0.0, 0.35));
-    col += vec3(1.0, 0.98, 0.92) * spec;
+    col = mix(col, sky, clamp(F * 4.0, 0.0, 0.3));
+    col += vec3(1.0, 0.98, 0.94) * spec;
 
-    float caus = pow(clamp(-lap * 45.0, 0.0, 1.0), 1.6);
-    col += vec3(0.55, 0.95, 1.0) * caus * 0.4 * causticGain;
-    float foam = smoothstep(0.3, 0.7, abs(h) * 3.0);
-    col = mix(col, vec3(0.93, 0.98, 1.0), foam * 0.3);
-    col += vec3(0.8, 0.95, 1.0) * arms * 0.28;
-    col += vec3(0.8, 0.95, 1.0) * strand * 0.12;
+    float rings = pow(clamp(-lap * 45.0, 0.0, 1.0), 1.6);
+    col += vec3(1.0) * rings * 0.3 * causticGain;
+    float crest = smoothstep(0.3, 0.7, abs(h) * 3.0) * min(causticGain, 1.0);
+    col = mix(col, vec3(0.96, 0.98, 1.0), crest * 0.28);
 
-    if (tintMode > 1.5)
-        col += vec3(0.5, 0.95, 0.9) * max(0.0, sin((p.x + p.y * 0.4) * 13.0 + time * 0.6)) * 0.07 * (0.5 + 0.5 * sin(p.y * 5.0 - time * 0.4));
+    col = mix(col, vec3(0.97, 0.99, 1.0), clamp(foam, 0.0, 1.0) * 0.82 * streak);
+    col += vec3(1.0) * glint * 0.18 * streak;
+    col = mix(col, vec3(0.95, 0.98, 1.0), clamp(arms, 0.0, 1.0) * 0.55 * vortexAmount);
+    col += vec3(1.0) * eyeRim * 0.3 * vortexAmount;
+
+    if (tintMode > 1.5) {
+        float net = causticNet(sp, time);
+        float depthFade = 0.55 + 0.45 * sin(sp.y * 0.008 - time * 0.3);
+        col += vec3(0.55, 1.0, 0.95) * net * 0.55 * depthFade * causticGain * 0.4;
+    }
 
     float inside = max(-d, 0.0);
     if (highlightStrength > 0.0) {
         float band = max(highlightWidth, 1.0);
         float rim = 1.6 * exp(-inside * (2.0 / band));
         float weight = 0.65 + 0.55 * clamp(-outN.y * 0.5 + 0.5, 0.0, 1.0);
-        col = mix(col, vec3(0.87, 0.93, 1.0), clamp(rim * highlightStrength * weight, 0.0, 0.95));
+        col = mix(col, vec3(0.9, 0.94, 1.0), clamp(rim * highlightStrength * weight, 0.0, 0.95));
     }
 
     float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));

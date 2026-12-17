@@ -1204,5 +1204,10 @@
  "Calme": "Calma",
  "Cascade": "Cascada",
  "Tourbillon": "Remolino",
- "Lagon": "Laguna"
+ "Lagon": "Laguna",
+ "Poséidon": "Poseidón",
+ "Un verre qui se comporte comme de l'eau. Désactivé avec un thème de flou Hyprland.": "Un vidrio que se comporta como el agua. Se desactiva con un tema de desenfoque de Hyprland.",
+ "Plugin de flou : compiler avec hyprpm (recompilé après une mise à jour de Hyprland) ou en local.": "Plugin de desenfoque: compilar con hyprpm (se recompila tras actualizar Hyprland) o en local.",
+ "Compiler avec hyprpm": "Compilar con hyprpm",
+ "Compiler en local": "Compilar en local"
 }

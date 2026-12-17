@@ -92,7 +92,7 @@ set -g managed shell.qml settings.qml installer.qml components services ui tools
 set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
 
 set -l orig_argv $argv
-argparse skip-deps no-launch no-hypr reinstall doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
+argparse skip-deps no-launch no-hypr reinstall doctor uninstall y/yes deps-plan deps-only gui cli plugin-hyprpm plugin-local -- $argv; or exit 1
 set -q _flag_yes; and set -g assume_yes 1
 
 if test (id -u) -eq 0
@@ -214,6 +214,10 @@ function hpm_prepare
     set -l store /var/cache/hyprpm/$me
     msg "    hyprpm : preparation du dossier d'etat $store"
     as_root sh -c 'mkdir -p -m 755 /var/cache/hyprpm "$1" "$1/headersRoot" && chown -R "$2" "$1" && chmod -R u+rwX,go+rX "$1"' sh $store $me:$grp
+    mkdir -p ~/.local/share/hyprpm ~/.cache/hyprpm 2>/dev/null
+    for d in ~/.local/share/hyprpm ~/.cache/hyprpm ~/.local/state/hyprpm
+        test -e $d; and test (stat -c %U $d) != $me; and as_root chown -R $me:$grp $d
+    end
     set -g hpm_path $shim_dir":"(string join : $PATH)
 end
 
@@ -1539,7 +1543,16 @@ else
     set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
     test -n "$cfg_channel"; and set hpm_branch $cfg_channel
     rm -f $plug_root/hyprpm-managed
-    if test -n "$hpm_url"; and test -n "$hpm_branch"
+    set -l use_hpm 1
+    if set -q _flag_plugin_local
+        set use_hpm 0
+    else if not set -q _flag_plugin_hyprpm; and not set -q assume_yes
+        ask_strict "    Compiler le plugin avec hyprpm (recompilation automatique apres une mise a jour de Hyprland) ? Non : compilation locale"; or set use_hpm 0
+    end
+    if test $use_hpm -eq 0
+        msg "    compilation locale choisie (sans hyprpm)"
+    end
+    if test $use_hpm -eq 1; and test -n "$hpm_url"; and test -n "$hpm_branch"
         msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
         if command -q hyprpm
             msg "    hyprpm present : "(command -s hyprpm)
@@ -1570,8 +1583,11 @@ else
         msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
         run_logged "module QML (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --qml-only
         test $status -eq 0; and set plug_ok 1
+    else if set -q _flag_plugin_hyprpm
+        msg "    hyprpm en echec et --plugin-hyprpm demande : pas de compilation locale"
+        set -a warnings "plugin du verre : hyprpm en echec (voir ~/.local/state/lickintosh/hyprpm-update.log)"
     else
-        msg "    hyprpm indisponible ou en echec : compilation locale du plugin"
+        test $use_hpm -eq 1; and msg "    hyprpm indisponible ou en echec : compilation locale du plugin"
         run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
         test $status -eq 0; and set plug_ok 1
     end

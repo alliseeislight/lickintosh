@@ -10,15 +10,15 @@ Item {
     property string style: "calme"
 
     readonly property var presets: ({
-        calme: { swell: 0.45, caustic: 1.0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
-        pluie: { swell: 0.45, caustic: 1.0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 14, cascade: 0 },
-        cascade: { swell: 0.5, caustic: 1.0, tint: 0, streak: 1.0, fall: 1.4, vortex: 0, spin: 0, gain: 1.0, flow: 0.5, rain: 0, cascade: 1 },
-        tourbillon: { swell: 0.4, caustic: 1.2, tint: 0, streak: 0, fall: 0, vortex: 1.0, spin: 0.9, gain: 1.0, flow: 0, rain: 1.5, cascade: 0 },
-        lagon: { swell: 1.2, caustic: 3.0, tint: 2, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0.8, cascade: 0 }
+        calme: { swell: 0.45, caustic: 0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
+        pluie: { swell: 0.35, caustic: 1.0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 14, cascade: 0 },
+        cascade: { swell: 0.25, caustic: 0.6, tint: 0, streak: 1.0, fall: 0.9, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 1 },
+        tourbillon: { swell: 0.2, caustic: 0.5, tint: 0, streak: 0, fall: 0, vortex: 1.0, spin: 1.0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
+        lagon: { swell: 0.8, caustic: 2.5, tint: 2, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 }
     })
     readonly property var preset: root.presets[root.style] || root.presets.calme
 
-    readonly property int simWidth: 384
+    readonly property int simWidth: 640
     readonly property int simHeight: Math.max(64, Math.round(root.simWidth * root.screenSize.height / Math.max(1, root.screenSize.width)))
     readonly property Item heightMap: simSource
     property real time: 0
@@ -42,13 +42,13 @@ Item {
         root.enqueue(nx, ny, radius, strength)
     }
 
-    function wake(nx, ny) {
+    function wake(nx, ny, radius) {
         if (root.lastX >= 0) {
             var dx = nx - root.lastX
             var dy = ny - root.lastY
-            var n = Math.min(6, Math.ceil(Math.hypot(dx * 1.6, dy) * 60))
+            var n = Math.min(10, Math.ceil(Math.hypot(dx * 1.6, dy) * 120))
             for (var i = 1; i <= n; i++)
-                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, 0.012, 0.018)
+                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, radius, 0.045)
         }
         root.lastX = nx
         root.lastY = ny
@@ -99,11 +99,7 @@ Item {
             root.enqueue(r.x + Math.random() * r.w, r.y + Math.random() * r.h, 0.008 + Math.random() * 0.008, 0.12 + Math.random() * 0.15)
         }
         if (p.cascade > 0) {
-            if (Math.random() < 28 * density * dt) {
-                var a = pick()
-                root.enqueue(a.x + Math.random() * a.w, a.y + 0.004, 0.008, 0.13)
-            }
-            if (Math.random() < 10 * density * dt) {
+            if (Math.random() < 8 * density * dt) {
                 var b = pick()
                 root.enqueue(b.x + Math.random() * b.w, b.y + b.h - 0.004, 0.014, 0.16)
             }

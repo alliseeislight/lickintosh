@@ -105,6 +105,7 @@ L'installeur est écrit pour fish. `./setup.sh` fonctionne depuis n'importe quel
 | `--skip-deps` | Ne vérifie ni n'installe les dépendances |
 | `--no-launch` | N'essaie pas de lancer le shell à la fin |
 | `--no-hypr` | Garde ta configuration Hyprland (le plugin est installé quand même) |
+| `--plugin-hyprpm` / `--plugin-local` | Compile le plugin uniquement avec hyprpm, ou uniquement en local (demandé si aucun n'est donné) |
 | `--reinstall` | Réinstalle complètement, même si la version est déjà à jour |
 | `--cli` | Déroulé en terminal au lieu de l'installateur graphique |
 | `--doctor` | Vérifie toute l'installation (session, Hyprland, modules Quickshell, outils, services, fichiers installés, erreurs récentes) et explique chaque problème |

@@ -52,6 +52,20 @@ Item {
         }
     }
 
+    readonly property Item water: root.backdrop && root.backdrop.water ? root.backdrop.water : null
+    readonly property bool watery: root.water !== null && root.glassOn
+
+    HoverHandler {
+        id: hover
+        onPointChanged: {
+            if (!hover.hovered || !root.water)
+                return
+            var gx = root.screenOrigin.x + hover.point.position.x
+            var gy = root.screenOrigin.y + hover.point.position.y
+            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.01)
+        }
+    }
+
     readonly property real pad: 24
     readonly property real totalDuration: ShellMotion.split() + 3 * ShellMotion.stagger()
 
@@ -111,7 +125,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         blending: true
-        visible: root.glassOn && root.backdrop !== null
+        visible: root.glassOn && root.backdrop !== null && !root.watery
 
         property variant backTex: root.backdrop ? root.backdrop.blurSource : null
         property vector2d itemSize: Qt.vector2d(root.width, root.height)
@@ -136,5 +150,45 @@ Item {
 
         vertexShader: Qt.resolvedUrl(Quickshell.shellDir + "/assets/shaders/liquidglass/SplitLiquidGlass.vert.qsb")
         fragmentShader: Qt.resolvedUrl(Quickshell.shellDir + "/assets/shaders/liquidglass/SplitLiquidGlass.frag.qsb")
+    }
+
+    ShaderEffect {
+        anchors.fill: parent
+        blending: true
+        visible: root.watery
+
+        property variant sceneTex: root.backdrop ? root.backdrop.sceneSource : null
+        property variant blurTex: root.backdrop ? root.backdrop.blurSource : null
+        property variant heightTex: root.water ? root.water.heightMap : null
+        property vector4d cornerRadius: Qt.vector4d(0, 0, 0, 0)
+        property vector2d blurSize: Qt.vector2d(root.width, root.height)
+        property vector2d backgroundSize: root.backdrop ? Qt.vector2d(root.backdrop.screenSize.width, root.backdrop.screenSize.height) : Qt.vector2d(1, 1)
+        property vector2d screenOrigin: Qt.vector2d(root.screenOrigin.x, root.screenOrigin.y)
+        property vector2d simTexel: root.water ? Qt.vector2d(1 / root.water.simWidth, 1 / root.water.simHeight) : Qt.vector2d(0.01, 0.01)
+        property real time: root.water ? root.water.time : 0
+        property real swell: root.water ? root.water.preset.swell : 0
+        property real causticGain: root.water ? root.water.preset.caustic : 1
+        property real tintMode: root.water ? root.water.preset.tint : 0
+        property real streak: root.water ? root.water.preset.streak : 0
+        property real fallSpeed: root.water ? root.water.preset.fall : 0
+        property real vortexAmount: root.water ? root.water.preset.vortex : 0
+        property real spin: root.water ? root.water.preset.spin : 0
+        property real waveGain: root.water ? root.water.preset.gain : 1
+        property real sharpness: 0.72
+        property real materialOpacity: Theme.glassValue(root.element, "materialOpacity")
+        property real highlightWidth: 3.5
+        property real highlightStrength: 0.1
+        property real darkThreshold: ShellConfig.options.appearance.glassAutoDarken ? ShellConfig.options.appearance.glassDarkenThreshold : 1.0
+        property real darkStrength: ShellConfig.options.appearance.glassAutoDarken ? ShellConfig.options.appearance.glassDarkenStrength : 0.0
+        property real shapeMode: 1
+        property vector4d bar: Qt.vector4d(root.pad, root.pad, root.bar.width, root.bar.height)
+        property real barRadius: root.barRadius
+        property vector4d bud0: root.budVector(0)
+        property vector4d bud1: root.budVector(1)
+        property vector4d bud2: root.budVector(2)
+        property vector4d bud3: root.budVector(3)
+
+        vertexShader: Qt.resolvedUrl(Quickshell.shellDir + "/assets/shaders/watergl/WaterGlass.vert.qsb")
+        fragmentShader: Qt.resolvedUrl(Quickshell.shellDir + "/assets/shaders/watergl/WaterGlass.frag.qsb")
     }
 }

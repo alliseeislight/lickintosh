@@ -924,5 +924,10 @@
  "Calme": "Calm",
  "Cascade": "Cascade",
  "Tourbillon": "Whirlpool",
- "Lagon": "Lagoon"
+ "Lagon": "Lagoon",
+ "Poséidon": "Poseidon",
+ "Un verre qui se comporte comme de l'eau. Désactivé avec un thème de flou Hyprland.": "Glass that behaves like water. Turned off by a Hyprland blur theme.",
+ "Plugin de flou : compiler avec hyprpm (recompilé après une mise à jour de Hyprland) ou en local.": "Blur plugin: build with hyprpm (rebuilt after a Hyprland update) or locally.",
+ "Compiler avec hyprpm": "Build with hyprpm",
+ "Compiler en local": "Build locally"
 }
