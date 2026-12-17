@@ -11,7 +11,7 @@ Singleton {
     property bool loaded: false
 
     property string _home: ""
-    property string _dir: _home !== "" ? _home + "/.config/macos-shell/ai-chats" : ""
+    property string _dir: _home !== "" ? _home + "/.config/lickintosh/ai-chats" : ""
     property string _indexPath: _dir !== "" ? _dir + "/index.json" : ""
 
     Process {
