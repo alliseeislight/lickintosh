@@ -188,9 +188,11 @@ Scope {
         return root._slotMemo[id + "y"] !== undefined ? root._slotMemo[id + "y"] : 0
     }
 
+    property real themeContentH: 640
+
     readonly property int _lastVisibleRow: ControlCatalog.shownRows - 1
 
-    readonly property int _visibleGridHeight: Math.max((box*(_lastVisibleRow+1)) + (boxMargin*(_lastVisibleRow+1)) + boxMargin, (themeOpened || themeClosing) ? themeFan.contentH : 0)
+    readonly property int _visibleGridHeight: Math.max((box*(_lastVisibleRow+1)) + (boxMargin*(_lastVisibleRow+1)) + boxMargin, (themeOpened || themeClosing) ? themeContentH : 0)
 
     readonly property color glassColor: "transparent"
     readonly property color textColor:  "#ffffff"
@@ -1869,6 +1871,8 @@ Scope {
 
                     ThemeFan {
                         id: themeFan
+                        onContentHChanged: root.themeContentH = themeFan.contentH
+                        Component.onCompleted: root.themeContentH = themeFan.contentH
                         width: root.gridImplicitWidth
                         height: themeFan.contentH
                         z: 120

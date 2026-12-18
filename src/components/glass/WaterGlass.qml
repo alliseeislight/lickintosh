@@ -117,9 +117,10 @@ Item {
     }
 
     ShaderEffect {
+        id: fx
         anchors.fill: parent
         blending: true
-        visible: root.backdrop !== null && root.water !== null && root.level > 0 && root.width > 0 && root.height > 0
+        visible: root.backdrop !== null && root.water !== null && !!sceneTex && !!blurTex && !!heightTex && root.level > 0 && root.width > 0 && root.height > 0
         opacity: root.level
 
         property variant sceneTex: root.backdrop ? root.backdrop.sceneSource : null
