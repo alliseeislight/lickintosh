@@ -11,7 +11,7 @@ Item {
 
     readonly property var presets: ({
         calme: { swell: 0.45, caustic: 0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
-        pluie: { swell: 0.35, caustic: 1.0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 14, cascade: 0 },
+        pluie: { swell: 0.3, caustic: 1.0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 0.55, flow: 0, rain: 22, cascade: 0 },
         cascade: { swell: 0.25, caustic: 0.6, tint: 0, streak: 1.0, fall: 0.9, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 1 },
         tourbillon: { swell: 0.2, caustic: 0.5, tint: 0, streak: 0, fall: 0, vortex: 1.0, spin: 1.0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
         lagon: { swell: 0.8, caustic: 2.5, tint: 2, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 }
@@ -27,6 +27,7 @@ Item {
     property var queue: []
     property real accumulator: 0
     property real stepCounter: 0
+    property var pending: []
     property real lastX: -1
     property real lastY: -1
 
@@ -36,6 +37,13 @@ Item {
         if (root.queue.length > 96)
             return
         root.queue.push(Qt.vector4d(x, y, radius, strength))
+    }
+
+    function raindrop(x, y, radius, strength) {
+        root.enqueue(x, y, radius, strength)
+        root.pending.push({ t: 4, v: Qt.vector4d(x, y, radius, -strength * 0.7) })
+        root.pending.push({ t: 9, v: Qt.vector4d(x, y, radius * 1.2, strength * 0.4) })
+        root.pending.push({ t: 15, v: Qt.vector4d(x, y, radius * 1.4, -strength * 0.22) })
     }
 
     function splash(nx, ny, radius, strength) {
@@ -96,7 +104,7 @@ Item {
         var density = Math.max(area, 0.06)
         if (p.rain > 0 && Math.random() < p.rain * density * dt) {
             var r = pick()
-            root.enqueue(r.x + Math.random() * r.w, r.y + Math.random() * r.h, 0.008 + Math.random() * 0.008, 0.12 + Math.random() * 0.15)
+            root.raindrop(r.x + Math.random() * r.w, r.y + Math.random() * r.h, 0.0035 + Math.random() * 0.003, 0.05 + Math.random() * 0.05)
         }
         if (p.cascade > 0) {
             if (Math.random() < 8 * density * dt) {
@@ -108,6 +116,16 @@ Item {
 
     function advanceStep() {
         root.emit(root.stepSeconds)
+        var keep = []
+        for (var j = 0; j < root.pending.length; j++) {
+            var it = root.pending[j]
+            it.t -= 1
+            if (it.t <= 0)
+                root.enqueue(it.v.x, it.v.y, it.v.z, it.v.w)
+            else
+                keep.push(it)
+        }
+        root.pending = keep
         var d = []
         for (var i = 0; i < 4; i++)
             d.push(root.queue.length > 0 ? root.queue.shift() : Qt.vector4d(0, 0, 0.01, 0))

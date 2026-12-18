@@ -206,7 +206,7 @@ end
 function hpm_prepare
     set -l shim_dir ~/.local/share/lickintosh/hyprpm-bin
     mkdir -p $shim_dir
-    printf '%s\n' '#!/bin/sh' 'case "$1" in -k|-K|-v|echo) exit 0 ;; esac' 'exec "$@"' >$shim_dir/sudo
+    printf '%s\n' '#!/bin/sh' 'case "$1" in -k|-K|-v|echo) exit 0 ;; esac' 'if [ "$1" = install ]; then' '  shift' '  n=$#' '  while [ $n -gt 0 ]; do' '    a=$1; shift; n=$((n-1))' '    case "$a" in -o|-g) shift; n=$((n-1)) ;; *) set -- "$@" "$a" ;; esac' '  done' '  exec /usr/bin/install "$@"' 'fi' 'exec "$@"' >$shim_dir/sudo
     printf '%s\n' '#!/bin/sh' 'if [ "$1" = -R ] && [ "$2" = 644 ] && [ $# -eq 3 ]; then' '  /usr/bin/find "$3" -type f -exec /usr/bin/chmod 644 {} +' '  exit $?' 'fi' 'exec /usr/bin/chmod "$@"' >$shim_dir/chmod
     chmod +x $shim_dir/sudo $shim_dir/chmod
     set -l me (id -un)

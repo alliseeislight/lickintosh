@@ -202,20 +202,24 @@ void main()
     vec2 extra = vec2(0.0);
 
     if (streak > 0.0) {
-        float e = 1.6;
-        float c0 = curtain(sp, fall);
-        float cx = curtain(sp + vec2(e, 0.0), fall) - curtain(sp - vec2(e, 0.0), fall);
-        float cy = curtain(sp + vec2(0.0, e * 4.0), fall) - curtain(sp - vec2(0.0, e * 4.0), fall);
         float fy = v_TexCoord.y;
-        float ae = mix(0.12, 0.8, smoothstep(0.0, 0.95, fy));
-        extra += vec2(cx * 11.0, cy * 3.0) * px;
-        shade = 0.9 + 0.2 * c0;
-        float fine = vn(vec2(sp.x * 0.9, sp.y * 0.05 - fall * 2.6));
-        foam = smoothstep(0.74 - 0.26 * ae, 0.92 - 0.2 * ae, c0 + 0.1 * fine) * (0.2 + 0.7 * ae * ae);
-        glint = max(cx, 0.0) * 9.0 * (0.4 + ae);
-        float mist = smoothstep(0.72, 1.0, fy);
-        float churn = vn(vec2(sp.x * 0.07, sp.y * 0.07 - fall * 1.2)) * 0.6 + vn(vec2(sp.x * 0.15 + 11.0, sp.y * 0.12 + fall * 0.8)) * 0.4;
-        foam = max(foam, mist * smoothstep(0.35, 0.75, churn) * 0.8);
+        float lip = smoothstep(0.0, 0.16, fy);
+        float tl = fall * mix(0.45, 1.0, lip);
+        float e = 1.6;
+        float c0 = curtain(sp, tl);
+        float cx = curtain(sp + vec2(e, 0.0), tl) - curtain(sp - vec2(e, 0.0), tl);
+        float cy = curtain(sp + vec2(0.0, e * 4.0), tl) - curtain(sp - vec2(0.0, e * 4.0), tl);
+        float env = smoothstep(0.12, 0.4, fy) * (1.0 - 0.5 * smoothstep(0.72, 1.0, fy));
+        float ae = env;
+        extra += vec2(cx * mix(16.0, 9.0, lip), cy * 3.0) * px;
+        shade = 0.92 + 0.14 * c0;
+        float strandA = smoothstep(0.7 - 0.2 * ae, 0.9 - 0.1 * ae, c0);
+        float strandB = smoothstep(0.55, 0.85, vn(vec2(sp.x * 0.36 + 21.0, sp.y * 0.02 - tl * 3.1)) * 0.7 + vn(vec2(sp.x * 0.8, sp.y * 0.05 - tl * 4.0)) * 0.3);
+        foam = (strandA * 0.8 + strandB * 0.45) * env;
+        glint = max(cx, 0.0) * 9.0 * (0.3 + ae);
+        float mist = smoothstep(0.7, 1.0, fy);
+        float cloud = vn(vec2(sp.x * 0.035, sp.y * 0.035 + fall * 0.5)) * 0.55 + vn(vec2(sp.x * 0.09 + 5.0, sp.y * 0.08 + fall * 0.9)) * 0.45;
+        foam = max(foam, mist * smoothstep(0.3, 0.8, cloud) * 0.75);
     }
 
     float edge = smoothstep(-26.0, 0.0, d);
@@ -227,7 +231,7 @@ void main()
     vec2 off = -gg * 0.5 * vec2(1.0 / aspect, 1.0) + bevelOff + extra;
     vec3 refracted;
 
-    if (vortexAmount > 0.0) {
+    if (vortexAmount * smoothstep(50.0, 76.0, min(blurSize.x, blurSize.y)) > 0.0) {
         float cells = 1.0;
         float cellW = blurSize.x / cells;
         float idx = clamp(floor((pos.x + halfSize.x) / cellW), 0.0, cells - 1.0);
