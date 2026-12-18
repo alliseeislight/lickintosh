@@ -1,9 +1,9 @@
 # CI Status
 
-Commit: 658fbab7ff7b9dd8cb74c5fd8fe6e4ff41caa5fa
+Commit: 36e0dcb8c0fc0099406c36123c1d94c71cd3814d
 Branche: dev
-Date: 2026-12-17 10:43:17 UTC
-Run: https://github.com/kelian-4/lickintosh/actions/runs/50034258279
+Date: 2026-12-18 17:01:32 UTC
+Run: https://github.com/kelian-4/lickintosh/actions/runs/50344542833
 
 | Etape | Resultat |
 |---|---|
