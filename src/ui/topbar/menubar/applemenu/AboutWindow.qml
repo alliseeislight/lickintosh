@@ -240,11 +240,18 @@ Scope {
                             id: _maMore
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: Qt.openUrlExternally("https://nixos.org")
+                            onClicked: if (_procHome.result !== "") Qt.openUrlExternally(_procHome.result)
                         }
                     }
                 }
 
+                Process {
+                    id: _procHome
+                    property string result: ""
+                    command: ["sh", "-c", "grep '^HOME_URL=' /etc/os-release | cut -d= -f2- | tr -d '\"'"]
+                    running: true
+                    stdout: StdioCollector { onStreamFinished: _procHome.result = text.trim() }
+                }
                 Process {
                     id: _procOS
                     property string result: ""

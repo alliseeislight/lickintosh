@@ -91,7 +91,10 @@ Item {
         var p = root.preset
         if (p.rain <= 0 && p.cascade <= 0)
             return
-        var rs = root.rects()
+        var all = root.rects()
+        var rs = all.filter(function (q) { return Math.min(q.w * root.screenSize.width, q.h * root.screenSize.height) >= 80 })
+        if (rs.length === 0)
+            rs = all
         if (rs.length === 0)
             return
         var area = 0
@@ -109,7 +112,7 @@ Item {
         var density = Math.max(area, 0.06)
         if (p.rain > 0 && Math.random() < p.rain * density * dt) {
             var r = pick()
-            root.raindrop(r.x + Math.random() * r.w, r.y + Math.random() * r.h, 0.0035 + Math.random() * 0.003, 0.05 + Math.random() * 0.05)
+            root.raindrop(r.x + Math.random() * r.w, r.y + Math.random() * r.h, 0.0035 + Math.random() * 0.003, 0.03 + Math.random() * 0.03)
         }
         if (p.cascade > 0) {
             if (Math.random() < 8 * density * dt) {
