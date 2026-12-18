@@ -4,6 +4,7 @@ import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import qs.components.glass
 import qs.services
 
 Item {
@@ -316,7 +317,7 @@ Item {
                 id: artImg
                 anchors.fill: parent
                 readonly property int status: ls.coverNew.status
-                visible: ls.coverUrl !== ""
+                visible: ls.coverUrl !== "" && ls.coverNew.status === Image.Ready
                 opacity: ls.coverNew.status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
                 fragmentShader: Qt.resolvedUrl("burn.frag.qsb")
