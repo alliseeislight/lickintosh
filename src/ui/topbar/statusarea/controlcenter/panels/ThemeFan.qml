@@ -84,11 +84,11 @@ Item {
         fan.openSec = fan.openSec === sec ? "" : sec
     }
 
-    component Header: Item {
+    component SectionHeader: Item {
         id: head
-        property string sec: ""
         property string text: ""
-        readonly property bool opened: fan.openSec === head.sec
+        property bool opened: false
+        signal clicked()
         anchors.fill: parent
 
         CFText {
@@ -112,7 +112,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: fan.toggle(head.sec)
+            onClicked: head.clicked()
         }
     }
 
@@ -172,9 +172,10 @@ Item {
         targetY: fan.labelBY
         height: fan.labelH
 
-        Header {
-            sec: "water"
+        SectionHeader {
             text: I18n.tr("Poséidon")
+            opened: fan.openSec === "water"
+            onClicked: fan.toggle("water")
         }
     }
 
@@ -211,9 +212,10 @@ Item {
         targetY: fan.labelCY
         height: fan.labelH
 
-        Header {
-            sec: "hypr"
+        SectionHeader {
             text: I18n.tr("Thème de flou Hyprland")
+            opened: fan.openSec === "hypr"
+            onClicked: fan.toggle("hypr")
         }
     }
 

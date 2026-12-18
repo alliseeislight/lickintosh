@@ -45,6 +45,7 @@ Singleton {
     FileView {
         id: widgetsFile
         path: root.filePath
+        printErrors: false
         watchChanges: true
         onFileChanged: reloadTimer.restart()
         onAdapterUpdated: writeTimer.restart()

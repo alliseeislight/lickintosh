@@ -1542,6 +1542,10 @@ else
     set -l hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
     set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
     test -n "$cfg_channel"; and set hpm_branch $cfg_channel
+    set hpm_url (string replace -r '^git@github\.com:' 'https://github.com/' -- $hpm_url)
+    if git -C $repo_active rev-parse --verify -q origin/$hpm_branch >/dev/null 2>&1
+        set hpm_branch origin/$hpm_branch
+    end
     rm -f $plug_root/hyprpm-managed
     set -l use_hpm 1
     if set -q _flag_plugin_local
@@ -1569,7 +1573,7 @@ else
             set -l hpm_up $status
             set -l hpm_add 1
             if test $hpm_up -eq 0
-                run_logged "hyprpm add" timeout 900 env PATH=$hpm_path sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
+                run_logged "hyprpm add" timeout 900 env PATH=$hpm_path GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new" sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
                 set hpm_add $status
             end
             if test $hpm_up -eq 0; and test $hpm_add -eq 0; and hpm enable lickintosh_blur >/dev/null 2>&1; and hpm list 2>/dev/null | string match -q '*lickintosh_blur*'
