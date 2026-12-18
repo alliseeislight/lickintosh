@@ -56,16 +56,16 @@ Item {
     }
 
     function wake(nx, ny, radius, strength) {
-        if (root.lastX >= 0) {
-            var dx = nx - root.lastX
-            var dy = ny - root.lastY
-            var n = Math.min(4, Math.ceil(Math.hypot(dx * 1.6, dy) * 60))
-            for (var i = 1; i <= n; i++)
-                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, radius, strength)
+        var dpx = root.lastX >= 0 ? Math.hypot((nx - root.lastX) * root.screenSize.width, (ny - root.lastY) * root.screenSize.height) : 0
+        if (root.lastX >= 0 && dpx < 2) {
+            wakeReset.restart()
+            return
         }
         root.lastX = nx
         root.lastY = ny
         wakeReset.restart()
+        if (dpx > 0)
+            root.enqueue(nx, ny, radius, strength * Math.min(1, dpx / 10))
     }
 
     function rects() {

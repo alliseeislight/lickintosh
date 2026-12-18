@@ -194,7 +194,7 @@ void main()
     vec2 sw = swell * vec2(
         sin(p.x * 7.0 + time * 0.7) * 0.5 + sin(p.y * 11.0 - time * 0.85 + p.x * 3.0) * 0.4,
         cos(p.y * 6.0 - time * 0.65) * 0.5 + cos(p.x * 12.0 + time * 0.9) * 0.35);
-    float sizeK = shapeMode > 0.5 ? 0.6 : mix(0.15, 1.0, smoothstep(44.0, 120.0, min(blurSize.x, blurSize.y)));
+    float sizeK = shapeMode > 0.5 ? 0.6 : mix(0.4, 1.0, smoothstep(44.0, 120.0, min(blurSize.x, blurSize.y)));
     vec2 gg = g * 4.6 * waveGain * sizeK + sw * 0.03;
 
     float fall = time * fallSpeed;
@@ -287,6 +287,9 @@ void main()
     float spec = pow(max(dot(Rf, L), 0.0), 90.0) * 1.3 + pow(max(dot(Rf, L), 0.0), 14.0) * 0.12;
     col = mix(col, sky, clamp(F * 4.0, 0.0, 0.3));
     col += vec3(1.0, 0.98, 0.94) * spec;
+
+    float slope = clamp(dot(g, vec2(-0.55, -0.83)) * 18.0 * waveGain, -1.0, 1.0);
+    col = col * (1.0 + 0.3 * slope) + vec3(0.16) * max(slope, 0.0);
 
     float rings = pow(clamp(-lap * 45.0, 0.0, 1.0), 1.6);
     col += vec3(1.0) * rings * 0.3 * causticGain * sizeK;

@@ -62,7 +62,7 @@ Item {
                 return
             var gx = root.screenOrigin.x + hover.point.position.x
             var gy = root.screenOrigin.y + hover.point.position.y
-            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.012, 0.004)
+            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.005, 0.012)
         }
     }
 
