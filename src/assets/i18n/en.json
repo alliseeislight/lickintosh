@@ -918,5 +918,6 @@
  "aucune sortie depuis %1 s : compilation longue ou blocage ?": "no output for %1 s: long build or stuck?",
  "Terminé en %1": "Finished in %1",
  "étape %1": "step %1",
- "total %1": "total %1"
+ "total %1": "total %1",
+ "Conversion": "Conversion"
 }

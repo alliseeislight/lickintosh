@@ -1198,5 +1198,6 @@
  "aucune sortie depuis %1 s : compilation longue ou blocage ?": "sin salida desde hace %1 s: ¿compilación larga o bloqueo?",
  "Terminé en %1": "Terminado en %1",
  "étape %1": "paso %1",
- "total %1": "total %1"
+ "total %1": "total %1",
+ "Conversion": "Conversión"
 }
