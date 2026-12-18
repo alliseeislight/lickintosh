@@ -1543,6 +1543,7 @@ else
     set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
     test -n "$cfg_channel"; and set hpm_branch $cfg_channel
     set hpm_url (string replace -r '^git@github\.com:' 'https://github.com/' -- $hpm_url)
+    test -d $repo_active/.git; and set hpm_url (path resolve $repo_active)
     if git -C $repo_active rev-parse --verify -q origin/$hpm_branch >/dev/null 2>&1
         set hpm_branch origin/$hpm_branch
     end
