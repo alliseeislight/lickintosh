@@ -92,6 +92,7 @@ Singleton {
 
             property JsonObject general: JsonObject {
                 property string language: "auto"
+                property string keyboardLayout: ""
             }
 
             property JsonObject menuBar: JsonObject {

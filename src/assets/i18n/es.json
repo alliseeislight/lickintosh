@@ -277,7 +277,9 @@
  "Limite de charge": "Límite de carga",
  "Limite la charge pour ralentir le vieillissement de la batterie. Nécessite un mot de passe administrateur.": "Limita la carga para ralentizar el envejecimiento de la batería. Requiere una contraseña de administrador.",
  "Liquid Glass par élément": "Liquid Glass por elemento",
- "Locale": "Configuración regional",
+   "Locale": "Configuración regional",
+  "Disposición del teclado": "Disposición del teclado",
+
  "Lock Screen": "Bloquear pantalla",
  "Log Out…": "Cerrar sesión…",
  "Luminosité SDR": "Brillo SDR",
