@@ -35,6 +35,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 bud1;
     vec4 bud2;
     vec4 bud3;
+    vec4 vortex;
 };
 
 void main()

@@ -111,7 +111,7 @@ Item {
                 return
             var gx = root.screenPosition.x + hover.point.position.x * root.extentScale
             var gy = root.screenPosition.y + hover.point.position.y * root.extentScale
-            root.water.wake(gx / root.screenSize.width, gy / root.screenSize.height, Math.max(0.01, Math.min(0.025, Math.min(root.effectiveWidth, root.effectiveHeight) * 0.5 / root.screenSize.width)))
+            root.water.wake(gx / root.screenSize.width, gy / root.screenSize.height, Math.max(0.01, Math.min(0.025, Math.min(root.effectiveWidth, root.effectiveHeight) * 0.5 / root.screenSize.width)), 0.012 * Math.max(0, Math.min(1, (Math.min(root.effectiveWidth, root.effectiveHeight) - 40) / 110)))
         }
     }
 
@@ -143,6 +143,7 @@ Item {
         property real highlightWidth: root.highlightWidth
         property real highlightStrength: root.highlightStrength
         property real darkThreshold: root.autoDarken && ShellConfig.options.appearance.glassAutoDarken ? ShellConfig.options.appearance.glassDarkenThreshold : 1.0
+        property vector4d vortex: root.water ? root.water.vortexInfo : Qt.vector4d(0, 0, 0, 0)
         property real shapeMode: 0
         property vector4d bar: Qt.vector4d(0, 0, 0, 0)
         property real barRadius: 0

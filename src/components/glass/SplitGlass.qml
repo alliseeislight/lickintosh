@@ -62,7 +62,7 @@ Item {
                 return
             var gx = root.screenOrigin.x + hover.point.position.x
             var gy = root.screenOrigin.y + hover.point.position.y
-            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.012)
+            root.water.wake(gx / root.backdrop.screenSize.width, gy / root.backdrop.screenSize.height, 0.012, 0.004)
         }
     }
 
@@ -180,6 +180,7 @@ Item {
         property real highlightStrength: 0.1
         property real darkThreshold: ShellConfig.options.appearance.glassAutoDarken ? ShellConfig.options.appearance.glassDarkenThreshold : 1.0
         property real darkStrength: ShellConfig.options.appearance.glassAutoDarken ? ShellConfig.options.appearance.glassDarkenStrength : 0.0
+        property vector4d vortex: root.water ? root.water.vortexInfo : Qt.vector4d(0, 0, 0, 0)
         property real shapeMode: 1
         property vector4d bar: Qt.vector4d(root.pad, root.pad, root.bar.width, root.bar.height)
         property real barRadius: root.barRadius

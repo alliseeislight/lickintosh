@@ -346,6 +346,7 @@ WlSessionLockSurface {
 
         MacNowPlaying {
             id: macPlayer
+            waterBackdrop: root.activeBackdrop
             sceneParent: background
             clock: clockExtent
             login: loginArea

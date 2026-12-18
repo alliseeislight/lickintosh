@@ -12,7 +12,7 @@ Item {
     readonly property var presets: ({
         calme: { swell: 0.45, caustic: 0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
         pluie: { swell: 0.3, caustic: 1.0, tint: 0, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 0.55, flow: 0, rain: 22, cascade: 0 },
-        cascade: { swell: 0.25, caustic: 0.6, tint: 0, streak: 1.0, fall: 0.9, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 1 },
+        cascade: { swell: 0.25, caustic: 0, tint: 0, streak: 1.0, fall: 0.9, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
         tourbillon: { swell: 0.2, caustic: 0.5, tint: 0, streak: 0, fall: 0, vortex: 1.0, spin: 1.0, gain: 1.0, flow: 0, rain: 0, cascade: 0 },
         lagon: { swell: 0.8, caustic: 2.5, tint: 2, streak: 0, fall: 0, vortex: 0, spin: 0, gain: 1.0, flow: 0, rain: 0, cascade: 0 }
     })
@@ -28,6 +28,11 @@ Item {
     property real accumulator: 0
     property real stepCounter: 0
     property var pending: []
+
+    readonly property rect region: root.backdrop ? root.backdrop.glassRegion : Qt.rect(0, 0, 0, 0)
+    readonly property vector4d vortexInfo: Qt.vector4d(root.region.x + root.region.width / 2, root.region.y + root.region.height / 2,
+        root.region.width > 0 ? Math.max(70, Math.min(420, Math.min(root.region.width, root.region.height) * 0.5)) : 0, 0)
+
     property real lastX: -1
     property real lastY: -1
 
@@ -50,13 +55,13 @@ Item {
         root.enqueue(nx, ny, radius, strength)
     }
 
-    function wake(nx, ny, radius) {
+    function wake(nx, ny, radius, strength) {
         if (root.lastX >= 0) {
             var dx = nx - root.lastX
             var dy = ny - root.lastY
             var n = Math.min(4, Math.ceil(Math.hypot(dx * 1.6, dy) * 60))
             for (var i = 1; i <= n; i++)
-                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, radius, 0.012)
+                root.enqueue(root.lastX + dx * i / n, root.lastY + dy * i / n, radius, strength)
         }
         root.lastX = nx
         root.lastY = ny

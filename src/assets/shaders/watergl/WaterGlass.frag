@@ -37,6 +37,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 bud1;
     vec4 bud2;
     vec4 bud3;
+    vec4 vortex;
 };
 
 const float PI = 3.14159265;
@@ -231,13 +232,10 @@ void main()
     vec2 off = -gg * 0.5 * vec2(1.0 / aspect, 1.0) + bevelOff + extra;
     vec3 refracted;
 
-    if (vortexAmount * smoothstep(50.0, 76.0, min(blurSize.x, blurSize.y)) > 0.0) {
-        float cells = 1.0;
-        float cellW = blurSize.x / cells;
-        float idx = clamp(floor((pos.x + halfSize.x) / cellW), 0.0, cells - 1.0);
-        vec2 cp = vec2(pos.x + halfSize.x - (idx + 0.5) * cellW, pos.y);
-        float R = min(cellW * 0.5, halfSize.y) * 0.98;
-        float dir = mod(idx, 2.0) < 0.5 ? 1.0 : -1.0;
+    if (vortexAmount > 0.0 && vortex.z > 1.0) {
+        vec2 cp = sp - vortex.xy;
+        float R = vortex.z;
+        float dir = 1.0;
         float r = length(cp);
         float rn = r / R;
         float fade = smoothstep(1.0, 0.7, rn);
