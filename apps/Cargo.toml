@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/lickintosh-ui", "crates/finder"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/kelian-4/lickintosh"
+
+[workspace.dependencies]
+rust-glass = "=0.4.0"
+serde_json = "1"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4

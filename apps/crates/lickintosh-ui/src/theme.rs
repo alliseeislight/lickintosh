@@ -1,0 +1,89 @@
+use rust_glass::prelude::*;
+use std::process::Command;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+pub fn system_prefers_dark() -> bool {
+    if let Ok(v) = std::env::var("LICKINTOSH_THEME") {
+        match v.as_str() {
+            "dark" => return true,
+            "light" => return false,
+            _ => {}
+        }
+    }
+    let out = Command::new("gsettings").args(["get", "org.gnome.desktop.interface", "color-scheme"]).output();
+    if let Ok(o) = out {
+        let s = String::from_utf8_lossy(&o.stdout).to_lowercase();
+        if s.contains("dark") {
+            return true;
+        }
+        if s.contains("light") || s.contains("default") {
+            return false;
+        }
+    }
+    std::env::var("GTK_THEME").map(|t| t.to_lowercase().contains("dark")).unwrap_or(false)
+}
+
+pub struct ThemeWatcher {
+    dark: Arc<AtomicBool>,
+}
+
+impl ThemeWatcher {
+    pub fn start(waker: Option<rust_glass::Waker>) -> Self {
+        let dark = Arc::new(AtomicBool::new(system_prefers_dark()));
+        let shared = dark.clone();
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(Duration::from_secs(3));
+                let now = system_prefers_dark();
+                if shared.swap(now, Ordering::Relaxed) != now {
+                    if let Some(w) = &waker {
+                        w.wake();
+                    }
+                }
+            }
+        });
+        Self { dark }
+    }
+
+    pub fn dark(&self) -> bool {
+        self.dark.load(Ordering::Relaxed)
+    }
+}
+
+pub struct Palette {
+    pub window: Color,
+    pub accent: Color,
+    pub folder: Color,
+    pub selection: Color,
+    pub text_secondary: Color,
+}
+
+pub fn palette(dark: bool) -> Palette {
+    if dark {
+        Palette {
+            window: Color::hex(0x1E1E20),
+            accent: Color::hex(0x0A84FF),
+            folder: Color::hex(0x4BA3F5),
+            selection: Color::hex(0x0A84FF).alpha(0.35),
+            text_secondary: Color::white(0.55),
+        }
+    } else {
+        Palette {
+            window: Color::hex(0xF4F4F6),
+            accent: Color::hex(0x007AFF),
+            folder: Color::hex(0x5AB0F7),
+            selection: Color::hex(0x007AFF).alpha(0.22),
+            text_secondary: Color::black(0.5),
+        }
+    }
+}
+
+pub fn apply(ctx: &mut Context, dark: bool) {
+    let p = palette(dark);
+    ctx.theme.dark = dark;
+    ctx.theme.accent = p.accent;
+    ctx.theme.glass_tint = 0.35;
+    ctx.theme.body_size = 13.0;
+}
