@@ -6,9 +6,6 @@
 
 **Une interface de bureau inspirée de macOS Tahoe pour Hyprland, écrite avec [Quickshell](https://quickshell.org).**
 
-![License](https://img.shields.io/badge/license-GPL--3.0-cba6f7?style=for-the-badge&labelColor=1e1e2e)
-![Hyprland](https://img.shields.io/badge/Hyprland-0.57+-89b4fa?style=for-the-badge&labelColor=1e1e2e)
-![Quickshell](https://img.shields.io/badge/Quickshell-0.3-94e2d5?style=for-the-badge&labelColor=1e1e2e)
 ![Dernier commit](https://img.shields.io/github/last-commit/kelian-4/lickintosh/dev?style=for-the-badge&labelColor=1e1e2e)
 ![Version](https://img.shields.io/github/v/tag/kelian-4/lickintosh?include_prereleases&style=for-the-badge&labelColor=1e1e2e&label=version)
 ![Étoiles](https://img.shields.io/github/stars/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
@@ -26,14 +23,6 @@
 
 
 
-
-<div align="center">
-
-| 🍎 **Look macOS Tahoe** | 💧 **Liquid Glass et eau** | 🔌 **Plugin autonome** |
-|:---:|:---:|:---:|
-| Barre de menu, dock, Centre de contrôle, écran de verrouillage, réglages | Vraie réfraction de ce qui est derrière les fenêtres, cinq styles d'eau | `lickintosh_blur_v1` : utilisable dans vos projets |
-
-</div>
 
 ## • ce que contient ce dépôt •
 
@@ -280,7 +269,5 @@ lickintosh est un logiciel libre, publié sous [licence publique générale GNU 
     <img alt="Historique des étoiles" src="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" width="600" />
   </picture>
 </a>
-
-<sub>Fait avec 💜 pour Hyprland · non affilié à Apple</sub>
 
 </div>
