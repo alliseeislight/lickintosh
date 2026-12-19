@@ -1198,5 +1198,19 @@
  "aucune sortie depuis %1 s : compilation longue ou blocage ?": "sin salida desde hace %1 s: ¿compilación larga o bloqueo?",
  "Terminé en %1": "Terminado en %1",
  "étape %1": "paso %1",
- "total %1": "total %1"
+ "total %1": "total %1",
+ "Conversion": "Conversión",
+ "Verre d'eau": "Vidrio de agua",
+ "Verre standard": "Vidrio estándar",
+ "Calme": "Calma",
+ "Cascade": "Cascada",
+ "Tourbillon": "Remolino",
+ "Lagon": "Laguna",
+ "Poséidon": "Poseidón",
+ "Un verre qui se comporte comme de l'eau. Désactivé avec un thème de flou Hyprland.": "Un vidrio que se comporta como el agua. Se desactiva con un tema de desenfoque de Hyprland.",
+ "Plugin de flou : compiler avec hyprpm (recompilé après une mise à jour de Hyprland) ou en local.": "Plugin de desenfoque: compilar con hyprpm (se recompila tras actualizar Hyprland) o en local.",
+ "Compiler avec hyprpm": "Compilar con hyprpm",
+ "Compiler en local": "Compilar en local",
+ "Compiler le plugin avec hyprpm": "Compilar el plugin con hyprpm",
+ "Recompilation automatique après une mise à jour de Hyprland. Désactivé : compilation locale. En cas d'échec, la compilation locale prend le relais.": "Se recompila automáticamente tras actualizar Hyprland. Desactivado: compilación local. Si falla, se usa la compilación local."
 }

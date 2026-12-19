@@ -152,7 +152,7 @@ Item {
                     font.pixelSize: 13
                     gray:           true
                     property bool shown: NetworkManager.active !== null
-                    height:         shown ? implicitHeight : 0
+                    height: shown ? contentHeight : 0
                     opacity:        shown ? 1 : 0
                     clip:           true
                     Behavior on opacity { NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }
@@ -177,7 +177,7 @@ Item {
                     font.pixelSize: 13
                     gray:           true
                     property bool shown: NetworkManager.networksKnown.filter(function(n) { return !!n && !n.active }).length > 0
-                    height:         shown ? implicitHeight : 0
+                    height: shown ? contentHeight : 0
                     opacity:        shown ? 1 : 0
                     clip:           true
                     Behavior on opacity { NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }

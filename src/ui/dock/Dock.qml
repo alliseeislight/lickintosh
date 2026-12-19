@@ -760,7 +760,7 @@ Scope {
                             z:            500
                         }
 
-                        TahoeGlass {
+                        GlassSurface {
                             anchors.fill: parent
                             backdrop:     Theme.plainSurfaces ? null : dockBackdrop
                             cornerRadius: dockRoot.dockRadius

@@ -52,6 +52,8 @@ Item {
     property real aa: GlassTracker.backdropScale
 
     readonly property Item blurSource: blurFinal
+    readonly property Item sceneSource: fb
+    readonly property Item water: waterLoader.item
     readonly property bool captureSettled: warm && (compositorScene || !captureWindows || (windowsLoader.item !== null && windowsLoader.item.latched))
     readonly property string shaderDir: Quickshell.shellDir + "/assets/shaders/liquidglass/"
 
@@ -161,6 +163,16 @@ Item {
         Rectangle {
             anchors.fill: parent
             color: root.tint
+        }
+    }
+
+    Loader {
+        id: waterLoader
+        active: Theme.waterStyle !== "" && !Theme.plainSurfaces && root.ready
+        sourceComponent: WaterField {
+            backdrop: root
+            screenSize: root.screenSize
+            style: Theme.waterStyle
         }
     }
 

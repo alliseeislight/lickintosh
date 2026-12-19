@@ -918,5 +918,19 @@
  "aucune sortie depuis %1 s : compilation longue ou blocage ?": "no output for %1 s: long build or stuck?",
  "Terminé en %1": "Finished in %1",
  "étape %1": "step %1",
- "total %1": "total %1"
+ "total %1": "total %1",
+ "Conversion": "Conversion",
+ "Verre d'eau": "Water glass",
+ "Verre standard": "Standard glass",
+ "Calme": "Calm",
+ "Cascade": "Cascade",
+ "Tourbillon": "Whirlpool",
+ "Lagon": "Lagoon",
+ "Poséidon": "Poseidon",
+ "Un verre qui se comporte comme de l'eau. Désactivé avec un thème de flou Hyprland.": "Glass that behaves like water. Turned off by a Hyprland blur theme.",
+ "Plugin de flou : compiler avec hyprpm (recompilé après une mise à jour de Hyprland) ou en local.": "Blur plugin: build with hyprpm (rebuilt after a Hyprland update) or locally.",
+ "Compiler avec hyprpm": "Build with hyprpm",
+ "Compiler en local": "Build locally",
+ "Compiler le plugin avec hyprpm": "Build the plugin with hyprpm",
+ "Recompilation automatique après une mise à jour de Hyprland. Désactivé : compilation locale. En cas d'échec, la compilation locale prend le relais.": "Rebuilt automatically after a Hyprland update. Off: local build. If it fails, the local build takes over."
 }

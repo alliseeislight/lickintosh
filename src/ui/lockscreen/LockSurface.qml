@@ -293,7 +293,7 @@ WlSessionLockSurface {
             blending: true
 
             readonly property bool glassOn: lockBackdrop.ready && lockBackdrop.captureSettled
-            visible: glassOn && clockRow.width > 0 && clockRow.height > 0
+            visible: glassOn && lockBackdrop.blurSource !== null && !!lockBackdrop.blurSource && clockRow.width > 0 && clockRow.height > 0
 
             property variant maskTex: clockRow
             property variant backTex: lockBackdrop.blurSource
@@ -346,6 +346,7 @@ WlSessionLockSurface {
 
         MacNowPlaying {
             id: macPlayer
+            waterBackdrop: root.activeBackdrop
             sceneParent: background
             clock: clockExtent
             login: loginArea

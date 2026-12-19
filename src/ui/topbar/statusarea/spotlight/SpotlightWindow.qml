@@ -11,6 +11,8 @@ import qs.components.glass
 import qs.services
 import "SpotlightEmojiData.js" as EmojiData
 import "SpotlightCalc.js" as Calc
+import "SpotlightUnits.js" as Units
+import "SpotlightFrecency.js" as Frecency
 
 Scope {
     id: root
@@ -595,11 +597,9 @@ Scope {
     }
 
     function recordAppUsage(data) {
-        if (!data || typeof data.execute !== "function") return
-        var key = data.name
-        if (!key) return
-        var counts = root.cloneMap(root.appUsage)
-        counts[key] = (counts[key] || 0) + 1
+        var key = Frecency.usageKey(data)
+        if (key === "") return
+        var counts = Frecency.bump(root.appUsage, key, Date.now())
         root.appUsage = counts
         var b64 = root.toBase64(JSON.stringify(counts))
         usageSaveProc.command = ["sh", "-c", "mkdir -p ~/.cache/quickshell && echo " + b64 + " | base64 -d > ~/.cache/quickshell/spotlight_app_usage.json"]
@@ -608,9 +608,10 @@ Scope {
 
     function sortAppsByUsage(apps) {
         var usage = root.appUsage
+        var now = Date.now()
         return apps.slice().sort(function(a, b) {
-            var ca = usage[a.name] || 0
-            var cb = usage[b.name] || 0
+            var ca = Frecency.score(usage, a.name, now)
+            var cb = Frecency.score(usage, b.name, now)
             if (ca !== cb) return cb - ca
             return a.name.localeCompare(b.name)
         })
@@ -892,7 +893,7 @@ Scope {
                     var apps = DesktopEntries.applications.values
                         .filter(function(a) { return a.name.toLowerCase().indexOf(tl) !== -1 })
                         .sort(function(a, b) {
-                            var ca = root.appUsage[a.name] || 0, cb = root.appUsage[b.name] || 0
+                            var ca = Frecency.score(root.appUsage, a.name, Date.now()), cb = Frecency.score(root.appUsage, b.name, Date.now())
                             if (ca !== cb) return cb - ca
                             var ai = a.name.toLowerCase().indexOf(tl), bi = b.name.toLowerCase().indexOf(tl)
                             return ai !== bi ? ai - bi : a.name.localeCompare(b.name)
@@ -900,7 +901,7 @@ Scope {
                         .slice(0, 5)
                     if (apps.length > 0) sections.push({ title: "Applications", items: apps })
 
-                    var filePaths = root.searchIndex(t, 6)
+                    var filePaths = Frecency.rank(root.searchIndex(t, 18), function(p) { return "f:" + p }, root.appUsage, Date.now()).slice(0, 6)
                     if (filePaths.length > 0) {
                         var fileEntries = []
                         for (var fi = 0; fi < filePaths.length; fi++) fileEntries.push(win.makeFileEntry(filePaths[fi]))
@@ -915,8 +916,13 @@ Scope {
                             }
                         }
                         return false
-                    }).slice(0, 4)
+                    })
+                    sys = Frecency.rank(sys, function(a) { return "s:" + a.title }, root.appUsage, Date.now()).slice(0, 4)
                     if (sys.length > 0) sections.push({ title: "Actions", items: sys })
+
+                    var conv = Units.convert(t, I18n.lang !== "en")
+                    if (ShellConfig.options.spotlight.sources.calculator && conv.ok)
+                        sections.push({ title: "Conversion", items: [{ title: conv.display, description: conv.detail, icon: "accessories-calculator", isCalc: true, value: conv.value }] })
 
                     var mathStripped = t.trim().replace(/\b(pi|tau|e|phi)\b/gi, "").replace(/\b(sqrt|cbrt|abs|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|ln|log2|log|exp|floor|ceil|round|sign|min|max|pow|atan2|hypot)\b/gi, "")
                     if (ShellConfig.options.spotlight.sources.calculator && /[0-9]/.test(t) && /^[0-9+\-*/^%!().,\s]*$/.test(mathStripped)) {
