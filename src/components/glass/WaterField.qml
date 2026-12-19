@@ -119,7 +119,9 @@ Item {
         var density = Math.max(area, 0.06)
         if (p.rain > 0 && Math.random() < p.rain * density * dt) {
             var r = pick()
-            root.raindrop(r.x + Math.random() * r.w, r.y + Math.random() * r.h, 0.0035 + Math.random() * 0.003, 0.03 + Math.random() * 0.03)
+            var md = Math.min(r.w * root.screenSize.width, r.h * root.screenSize.height)
+            var k = Math.max(0, Math.min(1, (md - 40) / 200))
+            root.raindrop(r.x + Math.random() * r.w, r.y + Math.random() * r.h, (0.0022 + 0.0033 * k) * (0.8 + Math.random() * 0.5), (0.022 + Math.random() * 0.03) * (0.6 + 0.4 * k))
         }
         if (p.cascade > 0) {
             if (Math.random() < 8 * density * dt) {
