@@ -72,7 +72,7 @@ Item {
 
     onOpenChanged: {
         if (fan.open)
-            fan.openSec = Theme.waterStyle !== "" ? "water" : (Theme.compositorBlur ? "hypr" : "")
+            fan.openSec = ""
         progAnim.stop()
         progAnim.from = fan.prog
         progAnim.to = fan.open ? 1 : 0

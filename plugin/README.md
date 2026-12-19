@@ -13,6 +13,7 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `client/` | `blurdump` (import EGL, statistiques, PNG) |
 | `qml/` | module QML `Lickintosh.Blur` : client prêt à l'emploi pour Quickshell/Qt (voir `qml/README.md`) |
 | `docs/` | voir ci-dessous |
+| `demo/eau/` | démonstration technique : shaders de verre d'eau (Poséidon) et vidéo, construits sur ce plugin |
 
 ## Documentation
 
@@ -25,8 +26,17 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `docs/exemple-quickshell.md` | un rectangle de verre dans Quickshell (QML) |
 | `docs/exemple-rust.md` | le même exemple que le C, en Rust |
 | `docs/exemples/` | les sources des exemples (C, QML, Rust) |
-| `docs/SHADERS-EAU.md` | utiliser les shaders Poséidon (verre d'eau) sans le shell : récupération, uniforms, intégration |
 | `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
+
+## Ce que fait le plugin
+
+Un client Wayland ne peut pas lire ce qui est affiché derrière lui : le compositeur ne le lui donne pas. Le plugin comble ce manque. À un point précis du rendu de Hyprland (juste avant un niveau de layer-shell), il copie la scène déjà dessinée dans des buffers dmabuf et les envoie aux clients autorisés, sans copie côté CPU. Le client en fait ce qu'il veut : flou, verre liquide, réfraction, eau.
+
+Il ne dessine rien lui-même et n'impose aucun style : il fournit uniquement la scène. Le shell Lickintosh n'est qu'un client parmi d'autres possibles.
+
+## Démonstration technique : verre d'eau
+
+`demo/eau/` montre ce qu'un client peut faire de la scène fournie : les shaders Poséidon (verre d'eau avec réfraction, sillage de la souris, pluie, cascade, tourbillon, lagon), détachés du shell. Voir `demo/eau/README.md` et la vidéo `demo/eau/poseidon.mp4`.
 
 ## Compiler (fish)
 

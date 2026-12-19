@@ -1,31 +1,21 @@
-# Shaders Poséidon (verre d'eau) sans le shell Lickintosh
+# Poséidon
 
-Les shaders de l'effet « verre d'eau » ne dépendent pas du shell Lickintosh : ce sont de simples fichiers GLSL que n'importe quel projet Qt 6 / Quickshell peut charger dans un `ShaderEffect`. Il leur faut seulement trois textures : la scène, le flou, et la carte de hauteur de l'eau (calculée par `WaterSim`). Les deux premières viennent du plugin Hyprland `lickintosh_blur_v1` (voir `CLIENT.md`).
+Les shaders de l'effet « verre d'eau » ne dépendent pas du shell Lickintosh mais du plugin `lickintosh_blur_v1` : ce sont de simples fichiers GLSL que n'importe quel client du plugin (Qt 6 / Quickshell) peut charger dans un `ShaderEffect`. Ils ont besoin de trois textures : la scène et le flou, fournis par le plugin (voir `../../docs/CLIENT.md`), et la carte de hauteur de l'eau, calculée par `WaterSim`.
 
-## Récupérer les fichiers
+## Fichiers
 
-Sans cloner tout le dépôt :
-
-```fish
-set base https://raw.githubusercontent.com/kelian-4/lickintosh/liquidglass-recherche
-mkdir -p poseidon; and cd poseidon
-for f in WaterGlass.frag WaterGlass.frag.qsb WaterGlass.vert WaterGlass.vert.qsb WaterSim.frag WaterSim.frag.qsb WaterSim.vert WaterSim.vert.qsb
-    curl -fsSLO $base/src/assets/shaders/watergl/$f
-end
-```
-
-Ou, avec git :
+Les shaders sont dans `shaders/` (copie autonome, sans le reste du shell). Pour ne récupérer que ce dossier :
 
 ```fish
 git clone --depth 1 --filter=blob:none --sparse https://github.com/kelian-4/lickintosh
-cd lickintosh; and git sparse-checkout set src/assets/shaders/watergl
+cd lickintosh; and git sparse-checkout set plugin/demo/eau
 ```
 
 Les `.qsb` sont déjà compilés. Pour les recompiler après modification (Qt 6 ≥ 6.5, `qsb` de Qt) :
 
 ```fish
 for f in WaterGlass.frag WaterGlass.vert WaterSim.frag WaterSim.vert
-    qsb --qt6 --glsl "100 es,120,150,300 es,320 es,440" --hlsl 50 --msl 12 -o $f.qsb $f
+    qsb --qt6 --glsl "100 es,120,150,300 es,320 es,440" --hlsl 50 --msl 12 -o shaders/$f.qsb shaders/$f
 end
 ```
 
