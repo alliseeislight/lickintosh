@@ -76,3 +76,15 @@ pub fn sidebar(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&
 pub fn toolbar_group(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&mut Ui)) {
     Panel::new(id, rect).corner(Corner::Capsule).padding(4.0).show(ctx, f);
 }
+
+pub fn edge_fade(ctx: &mut Context, id: &'static str, area: Rect, color: Color) {
+    region(ctx, id, area, |ui| {
+        let steps = 14;
+        let h = area.height() / steps as f32;
+        for i in 0..steps {
+            let t = i as f32 / steps as f32;
+            let r = rect(area.min.x, area.min.y + h * i as f32, area.width(), h + 1.0);
+            ui.painter().fill(r, 0.0, color.alpha(0.97 * (1.0 - t).powf(1.6)));
+        }
+    });
+}

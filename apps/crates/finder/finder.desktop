@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Finder
+Name[fr]=Finder
+Comment=File manager in the macOS Tahoe style
+Comment[fr]=Gestionnaire de fichiers au style macOS Tahoe
+Exec=finder %U
+Icon=lickintosh-finder
+Terminal=false
+Categories=System;FileManager;
+MimeType=inode/directory;
+StartupWMClass=finder

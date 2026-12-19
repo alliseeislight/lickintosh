@@ -60,6 +60,12 @@ pub struct Palette {
     pub text_secondary: Color,
 }
 
+impl Palette {
+    pub fn text(&self) -> Color {
+        if self.window.luma() < 0.5 { Color::white(0.92) } else { Color::black(0.88) }
+    }
+}
+
 pub fn palette(dark: bool) -> Palette {
     if dark {
         Palette {

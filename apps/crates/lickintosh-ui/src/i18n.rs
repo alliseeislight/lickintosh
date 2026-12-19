@@ -53,3 +53,21 @@ impl Default for I18n {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn falls_back_to_the_key_when_untranslated() {
+        let i = I18n { map: HashMap::new(), english: false };
+        assert_eq!(i.tr("Bonjour"), "Bonjour");
+    }
+
+    #[test]
+    fn english_catalogue_is_used_when_english() {
+        let mut i = I18n { map: HashMap::new(), english: true };
+        i.add("{}", r#"{"Fermer": "Close"}"#);
+        assert_eq!(i.tr("Fermer"), "Close");
+    }
+}
