@@ -121,7 +121,7 @@ Item {
                     font.weight:    Font.Bold
                     color: Theme.ink(parent, false)
                     property bool shown: root._devices.some(function(d) { return d.paired })
-                    height:         shown ? implicitHeight : 0
+                    height: shown ? contentHeight : 0
                     opacity:        shown ? 1 : 0
                     clip:           true
                     Behavior on opacity { NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }
@@ -144,7 +144,7 @@ Item {
                     font.weight:    Font.Bold
                     color: Theme.ink(parent, false)
                     property bool shown: root._devices.some(function(d) { return !d.paired })
-                    height:         shown ? implicitHeight : 0
+                    height: shown ? contentHeight : 0
                     opacity:        shown ? 1 : 0
                     clip:           true
                     Behavior on opacity { NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve } }

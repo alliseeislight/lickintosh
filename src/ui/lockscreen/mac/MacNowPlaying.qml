@@ -4,6 +4,7 @@ import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import qs.components.glass
 import qs.services
 
 Item {
@@ -18,6 +19,8 @@ Item {
     property bool leaving: false
     readonly property real u: Math.max(0.85, Math.min(1, height / 900))
     readonly property Item sceneGlass: glassTex
+    property Item waterBackdrop: null
+    readonly property bool waterOn: waterBackdrop !== null && waterBackdrop.water !== undefined && waterBackdrop.water !== null
     readonly property bool artBgActive: artBg.visible
     readonly property string fam: "SF Pro Text"
     readonly property string famDisplay: "SF Pro Display"
@@ -253,7 +256,14 @@ Item {
         Connections { target: ls; function onPlayerChanged() { if (ls.player) media.pl = ls.player; } }
         Component.onCompleted: pl = ls.player
 
+        GlassSurface {
+            anchors.fill: parent
+            visible: ls.waterOn
+            backdrop: ls.waterBackdrop
+            cornerRadius: 28 * ls.u
+        }
         Glass {
+            visible: !ls.waterOn
             anchors.fill: parent
             src: glassTex; frame: ls
             cornerR: 28 * ls.u; thickness: 26; tint: 0.48; shadowAmt: 0.55
@@ -307,7 +317,7 @@ Item {
                 id: artImg
                 anchors.fill: parent
                 readonly property int status: ls.coverNew.status
-                visible: ls.coverUrl !== ""
+                visible: ls.coverUrl !== "" && ls.coverNew.status === Image.Ready
                 opacity: ls.coverNew.status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
                 fragmentShader: Qt.resolvedUrl("burn.frag.qsb")

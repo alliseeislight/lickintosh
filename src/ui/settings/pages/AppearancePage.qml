@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.components
 import qs.services
@@ -397,6 +398,50 @@ ContentPage {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Theme.resetGlassElement(root.glassTarget)
+            }
+        }
+    }
+
+    ContentSection {
+        visible: Theme.mode === "glass"
+        title: I18n.tr("Poséidon")
+
+        CFText {
+            Layout.fillWidth: true
+            text: I18n.tr("Un verre qui se comporte comme de l'eau. Désactivé avec un thème de flou Hyprland.")
+            font.pixelSize: 12
+            gray: true
+            wrapMode: Text.WordWrap
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 20
+
+            Repeater {
+                model: [
+                    { id: "", label: "Verre standard", tint: "#40ffffff" },
+                    { id: "calme", label: "Calme", tint: "#40ffffff" },
+                    { id: "pluie", label: "Pluie", tint: "#40ffffff" },
+                    { id: "cascade", label: "Cascade", tint: "#40ffffff" },
+                    { id: "tourbillon", label: "Tourbillon", tint: "#40ffffff" },
+                    { id: "lagon", label: "Lagon", tint: "#40ffffff" }
+                ]
+
+                delegate: StyleTile {
+                    required property var modelData
+
+                    label: I18n.tr(modelData.label)
+                    selected: Theme.waterStyle === modelData.id
+                    palette: "glass"
+                    windowTint: modelData.tint
+                    sidebarTint: modelData.tint
+                    onPicked: {
+                        if (modelData.id !== "" && Theme.compositorBlur)
+                            Theme.setBlurPreset("")
+                        ShellConfig.options.glass.waterStyle = modelData.id
+                    }
+                }
             }
         }
     }

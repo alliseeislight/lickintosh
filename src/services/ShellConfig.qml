@@ -211,6 +211,7 @@ Singleton {
                 property bool captureWindowsSeeded: false
                 property int captureIntervalMs: 200
                 property bool compositorScene: true
+                property string waterStyle: ""
                 property real windowOpacity: 1.0
                 property var windowOpacityByClass: ({ "kitty": 0.3 })
             }

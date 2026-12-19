@@ -36,6 +36,7 @@ Consignes pour les agents de code (et utile à tout contributeur) travaillant su
 ## Verre (Liquid Glass)
 - Chaîne : `LiquidGlassBackdrop` (fond d'écran, capture du bureau et des fenêtres) → flou → `TahoeGlass` / `SplitGlass`.
 - Après toute modification d'un shader (`src/assets/shaders/**`), recompile avec `src/tools/liquid-glass/build-shaders.sh` (outil `qsb`) et commite les `.qsb`. Un nouvel uniform s'ajoute à la fin du bloc `std140`.
+- Verre d'eau : `WaterField` (simulation d'ondes dans une `ShaderEffectSource` récursive RGBA16F) et `WaterGlass` (shader `assets/shaders/watergl/`) remplacent `TahoeGlass` via `GlassSurface` quand `glass.waterStyle` est défini. Les blocs `buf` des shaders vertex et fragment doivent déclarer les mêmes membres, sinon l'édition de liens GLSL échoue.
 - Le code d'origine MacTahoe Liquid KDE (GPL-3.0) est repris dans `TahoeGlass` et `SplitLiquidGlass` : garde les mentions de `THIRD_PARTY_LICENSES/`.
 - La capture ne doit jamais montrer le fond d'écran seul quand des fenêtres ou des widgets sont présents : conserve la dernière image capturée (voir `CaptureGate`).
 

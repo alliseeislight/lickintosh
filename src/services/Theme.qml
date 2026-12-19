@@ -336,6 +336,11 @@ Singleton {
         return secondary ? "#a0ffffff" : "#ffffff"
     }
 
+    readonly property string waterStyle: {
+        var s = ShellConfig.options.glass.waterStyle
+        return ["calme", "pluie", "cascade", "tourbillon", "lagon"].indexOf(s) >= 0 ? s : ""
+    }
+
     function useGlass(item) {
         return !root.plainSurfaces || !root.themed(item)
     }
