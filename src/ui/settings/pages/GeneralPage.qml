@@ -847,7 +847,7 @@ Item {
                                 CFText {
                                     id: kbLabel
                                     anchors.centerIn: parent
-                                    text: kbChip.modelData.label
+                                    text: I18n.tr(kbChip.modelData.label)
                                     font.pixelSize: 13
                                     color: kbChip.active ? Theme.onAccent : Theme.textPrimary
                                 }

@@ -59,7 +59,6 @@ Singleton {
                 ShellConfig.options.general.keyboardLayout = (m && root._isKnownLayout(m[1])) ? m[1] : "us"
             }
             root._applyNow()
-            root._writeLua(root.selectedLayout)
         }
         onLoadFailed: {
             root._normalizeSelection()

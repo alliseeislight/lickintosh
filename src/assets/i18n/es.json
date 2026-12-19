@@ -1213,5 +1213,16 @@
  "Compiler avec hyprpm": "Compilar con hyprpm",
  "Compiler en local": "Compilar en local",
  "Compiler le plugin avec hyprpm": "Compilar el plugin con hyprpm",
- "Recompilation automatique après une mise à jour de Hyprland. Désactivé : compilation locale. En cas d'échec, la compilation locale prend le relais.": "Se recompila automáticamente tras actualizar Hyprland. Desactivado: compilación local. Si falla, se usa la compilación local."
+ "Recompilation automatique après une mise à jour de Hyprland. Désactivé : compilation locale. En cas d'échec, la compilation locale prend le relais.": "Se recompila automáticamente tras actualizar Hyprland. Desactivado: compilación local. Si falla, se usa la compilación local.",
+ "Américain (US)": "Estadounidense (US)",
+ "Français": "Francés",
+ "Français (Canada)": "Francés (Canadá)",
+ "Allemand": "Alemán",
+ "Russe": "Ruso",
+ "Portugais": "Portugués",
+ "Japonais": "Japonés",
+ "Chinois": "Chino",
+ "Coréen": "Coreano",
+ "Arabe": "Árabe",
+ "Norvégien": "Noruego"
 }
