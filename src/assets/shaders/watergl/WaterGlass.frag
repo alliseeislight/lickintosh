@@ -245,8 +245,8 @@ void main()
         float ph0 = fract(time / period);
         float ph1 = fract(time / period + 0.5);
         float w0 = 1.0 - abs(2.0 * ph0 - 1.0);
-        vec2 q0 = rot(cp, rate * ph0 * period);
-        vec2 q1 = rot(cp, rate * ph1 * period);
+        vec2 q0 = rot(cp, rate * ph0 * period * fade);
+        vec2 q1 = rot(cp, rate * ph1 * period * fade);
         vec2 d0 = q0 - cp;
         vec2 d1 = q1 - cp;
         vec3 c0 = dispersed(uv + d0 * px, off);
