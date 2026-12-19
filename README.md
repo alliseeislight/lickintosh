@@ -171,6 +171,17 @@ Almost everything is set in the **Settings** app, opened from the Apple menu ("S
 
 The Liquid Glass shaders are rebuilt with `src/tools/liquid-glass/build-shaders.sh`.
 
+## • using the water shaders without the shell •
+
+The Poséidon (water glass) shaders are plain Qt 6 `.qsb` files and do not depend on the Lickintosh shell. You can fetch only them:
+
+```fish
+git clone --depth 1 --filter=blob:none --sparse https://github.com/kelian-4/lickintosh
+cd lickintosh; and git sparse-checkout set src/assets/shaders/watergl
+```
+
+Currently on the `liquidglass-recherche` branch. They need three textures (scene, blurred scene, water height map computed by `WaterSim`); the first two come from the `lickintosh_blur_v1` plugin. Uniforms, styles, rebuild command and a minimal QML example: `plugin/docs/SHADERS-EAU.md`.
+
 ## • bugs and contributions •
 
 Lickintosh is young and 1.2 is a beta: if something breaks, open an [issue](https://github.com/kelian-4/lickintosh/issues) with your distribution, the output of `./setup.fish --doctor` and the file `~/.local/state/lickintosh/shell.log`. Pull requests (code, translations, documentation fixes) are welcome; see `CONTRIBUTING.md`.

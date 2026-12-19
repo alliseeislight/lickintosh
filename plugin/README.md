@@ -25,6 +25,7 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `docs/exemple-quickshell.md` | un rectangle de verre dans Quickshell (QML) |
 | `docs/exemple-rust.md` | le même exemple que le C, en Rust |
 | `docs/exemples/` | les sources des exemples (C, QML, Rust) |
+| `docs/SHADERS-EAU.md` | utiliser les shaders Poséidon (verre d'eau) sans le shell : récupération, uniforms, intégration |
 | `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
 
 ## Compiler (fish)
