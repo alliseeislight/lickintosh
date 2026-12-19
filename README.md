@@ -7,6 +7,7 @@
 **A macOS Tahoe-inspired desktop shell for Hyprland, built with [Quickshell](https://quickshell.org).**
 
 ![Last commit](https://img.shields.io/github/last-commit/kelian-4/lickintosh/dev?style=for-the-badge&labelColor=1e1e2e)
+![Version](https://img.shields.io/github/v/tag/kelian-4/lickintosh?include_prereleases&style=for-the-badge&labelColor=1e1e2e&label=version)
 ![Stars](https://img.shields.io/github/stars/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
 ![Repo size](https://img.shields.io/github/repo-size/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
 
@@ -16,7 +17,15 @@
 
 <img width="1366" height="768" alt="2026-11-15_13:12:24" src="https://github.com/user-attachments/assets/bba9e432-9503-44a3-b68d-7e639a09ac38" />
 
+## • what is in this repository •
+
+- **The shell** (`src/`): the Quickshell desktop (menu bar, dock, Control Center, lockscreen, settings), written in QML.
+- **The plugin** (`plugin/`): a Hyprland plugin, usable on its own, that gives clients the image of what is behind their windows. The shell uses it for its glass and water effects; its documentation, protocol and a water-glass shader demo are in `plugin/README.md`.
+
 ## • features •
+
+<details>
+<summary>Show / hide</summary>
 
 **Top bar**
 - **Apple menu**: About, System Settings, App Store (opens your distribution's official package page), Recent Items, Force Quit, Sleep, Restart, Shut Down, Log Out, Lock.
@@ -74,7 +83,12 @@
 - **Settings app**: account, AI, appearance, battery, Bluetooth, Control Center, Dock, general, lock screen, monitors, Spotlight, top bar, wallpaper, Wi-Fi.
 <img width="362" height="228" alt="2026-11-06_13:00:26" src="https://github.com/user-attachments/assets/69bf0564-28a9-490e-a93e-dcb4d8228b9d" />
 
+</details>
+
 ## • requirements •
+
+<details>
+<summary>Show / hide</summary>
 
 | Item | Details |
 |---|---|
@@ -85,7 +99,12 @@
 | **Glass plugin** | `hyprpm`, `cmake`, `meson`, `ninja`, `git` and a C++ compiler, installed automatically by the installer (Arch, Debian, Fedora) |
 | **Bundled Hyprland config** | `hypridle`, `cliphist`, `hyprpolkitagent`, and the programs from `src/assets/config/hypr/hyprlua/programs.lua` (terminal, file manager, browser, code editor, media player), which you can replace with your own |
 
+</details>
+
 ## • installation •
+
+<details>
+<summary>Show / hide</summary>
 
 ```sh
 git clone https://github.com/kelian-4/lickintosh.git
@@ -116,7 +135,12 @@ The glass plugin is installed without asking, through `hyprpm` when possible and
 > [!NOTE]
 > The shell is started by `src/tools/lickintosh-start`: it waits for Hyprland, never starts a second copy, restarts the shell after a crash and, after repeated quick crashes, tries simpler graphics settings. The log is in `~/.local/state/lickintosh/shell.log`. Your own environment variables go in `~/.config/lickintosh/env`.
 
+</details>
+
 ## • keybinds •
+
+<details>
+<summary>Show / hide</summary>
 
 The main modifier is `SUPER`.
 
@@ -145,7 +169,12 @@ The main modifier is `SUPER`.
 | `SUPER + SHIFT + Print` | Area screenshot, copied only |
 | `ALT + SUPER + Escape` | Kill a window (`hyprctl kill`) |
 
+</details>
+
 ## • configuration •
+
+<details>
+<summary>Show / hide</summary>
 
 Almost everything is set in the **Settings** app, opened from the Apple menu ("System Settings…") or the dock. Values are saved by the shell in its configuration file.
 
@@ -154,8 +183,12 @@ Almost everything is set in the **Settings** app, opened from the Apple menu ("S
 <img width="49%" alt="Settings" src="https://github.com/user-attachments/assets/ae88562b-6be1-4818-a47e-15a2a8c40081" />
 </p>
 
+</details>
 
 ## • repository layout •
+
+<details>
+<summary>Show / hide</summary>
 
 | Folder | Contents |
 |---|---|
@@ -171,11 +204,16 @@ Almost everything is set in the **Settings** app, opened from the Apple menu ("S
 
 The Liquid Glass shaders are rebuilt with `src/tools/liquid-glass/build-shaders.sh`.
 
+</details>
+
 ## • bugs and contributions •
 
 Lickintosh is young and 1.2 is a beta: if something breaks, open an [issue](https://github.com/kelian-4/lickintosh/issues) with your distribution, the output of `./setup.fish --doctor` and the file `~/.local/state/lickintosh/shell.log`. Pull requests (code, translations, documentation fixes) are welcome; see `CONTRIBUTING.md`.
 
 ## • faq •
+
+<details>
+<summary>Show / hide</summary>
 
 ### How do I change the language?
 The system language is detected at launch (French, English or Spanish, English by default). To force one: **Settings › General › Language & Region**.
@@ -193,7 +231,12 @@ It isn't available in every Arch, Debian and Fedora release: the script tells yo
 ### Some texts aren't translated
 The English and Spanish translations are recent and may contain mistakes. Some texts remain in French: AI assistant messages and the installation script. Open an issue to report them or, even better, contribute to the project's translation.
 
+</details>
+
 ## • credits and licenses •
+
+<details>
+<summary>Show / hide</summary>
 
 - **Liquid Glass**: [OverShifted/LiquidGlass](https://github.com/OverShifted/LiquidGlass) (MIT) and MacTahoe Liquid KDE (GPL-3.0) served as study references for the effect. The shaders were modified and improved, and the capture system is ours. Licenses: `THIRD_PARTY_LICENSES/LiquidGlass-MIT.txt` and `THIRD_PARTY_LICENSES/MacTahoeLiquidKDE-GPL-3.0.txt`.
 - **MacShell**: music widget and the graphical installer are adapted from [0-ss/MacShell](https://github.com/0-ss/MacShell) (MIT). License: `THIRD_PARTY_LICENSES/MacShell-MIT.txt`.
@@ -201,6 +244,8 @@ The English and Spanish translations are recent and may contain mistakes. Some t
 - **SF fonts, cursor and wallpapers**: shipped in `src/assets/`. Their rights belong to their respective authors (the San Francisco fonts are Apple resources).
 
 lickintosh is an independent project, not affiliated with Apple. macOS and Tahoe are trademarks of Apple Inc.
+
+</details>
 
 ## • license •
 
