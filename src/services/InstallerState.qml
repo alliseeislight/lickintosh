@@ -40,6 +40,35 @@ Singleton {
         : (root.channels.indexOf(root.currentBranch) >= 0 ? root.currentBranch : "main"))
     readonly property var channels: ["main", "dev", "liquidglass-recherche"]
 
+    property string devMode: "branch"
+    property string devValue: ""
+    property string devCommit: ""
+    property int devDirty: 0
+    readonly property bool devValid: devMode === "local"
+        || (devMode === "pr" && /^[0-9]{1,6}$/.test(devValue))
+        || (devMode === "branch" && /^[A-Za-z0-9][A-Za-z0-9._\/-]{0,100}$/.test(devValue) && devValue.indexOf("..") < 0)
+
+    function readDevInfo() {
+        if (devInfoProc.running) return
+        devInfoProc.buf = ""
+        devInfoProc.command = ["sh", "-c", "c=$(git -C \"$1\" rev-parse --short HEAD) || exit 1; echo \"$c\"; git -C \"$1\" status --porcelain | wc -l", "sh", repoDir]
+        devInfoProc.running = true
+    }
+
+    function devInstall() {
+        if (busy || !devValid) return
+        var git = ""
+        if (devMode === "branch")
+            git = "git -C \"$1\" fetch -q origin \"+refs/heads/$2:refs/remotes/origin/$2\" && git -C \"$1\" checkout -q -B \"$2\" \"origin/$2\" && "
+        else if (devMode === "pr")
+            git = "git -C \"$1\" fetch -q origin \"pull/$2/head\" && git -C \"$1\" checkout -q -B \"pr-$2\" FETCH_HEAD && "
+        var guard = devMode === "local" ? "" : "[ -z \"$(git -C \"$1\" status --porcelain)\" ] || { echo \"Modifications locales non commitées dans $1 : commite-les ou utilise la source locale.\"; echo \"[exit 1]\"; exit 1; }; "
+        var cmd = polkitAgent + guard + git + "LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch --no-hypr" + (optHyprpm ? "" : " --plugin-local")
+        runMain("dev", ["sh", "-c", cmd, "sh", repoDir, devValue])
+    }
+
+    function openShellLog() { openPath(stateDir + "/shell.log") }
+
     function setChannel(b) {
         root.chosenChannel = b
         ShellConfig.options.updates.channel = b
@@ -215,7 +244,7 @@ Singleton {
         branchProc.command = ["git", "-C", repoDir, "rev-parse", "--abbrev-ref", "HEAD"]
         branchProc.running = true
     }
-    onRepoDirChanged: readBranch()
+    onRepoDirChanged: { readBranch(); readDevInfo() }
 
     function requestRun(kind) { if (!busy) pendingRun = kind }
     function cancelRun() { pendingRun = "" }
@@ -310,6 +339,17 @@ Singleton {
                 var tail = lines.filter(function(l) { return l.trim() !== "" })
                 root.planError = tail.length > 0 ? tail[tail.length - 1] : "code " + code
             }
+        }
+    }
+
+    Process {
+        id: devInfoProc
+        property string buf: ""
+        stdout: SplitParser { onRead: d => devInfoProc.buf += d.trim() + "\n" }
+        onExited: (code, status) => {
+            var l = devInfoProc.buf.trim().split("\n")
+            root.devCommit = code === 0 && l.length > 0 ? l[0] : ""
+            root.devDirty = code === 0 && l.length > 1 ? parseInt(l[1]) || 0 : 0
         }
     }
 
