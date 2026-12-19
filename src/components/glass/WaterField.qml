@@ -56,16 +56,25 @@ Item {
     }
 
     function wake(nx, ny, radius, strength) {
-        var dpx = root.lastX >= 0 ? Math.hypot((nx - root.lastX) * root.screenSize.width, (ny - root.lastY) * root.screenSize.height) : 0
-        if (root.lastX >= 0 && dpx < 2) {
-            wakeReset.restart()
+        var W = root.screenSize.width
+        var H = root.screenSize.height
+        var px = root.lastX
+        var py = root.lastY
+        var dpx = px >= 0 ? Math.hypot((nx - px) * W, (ny - py) * H) : 0
+        wakeReset.restart()
+        if (px >= 0 && dpx < 2)
             return
-        }
         root.lastX = nx
         root.lastY = ny
-        wakeReset.restart()
-        if (dpx > 0)
-            root.enqueue(nx, ny, radius, strength * Math.min(1, dpx / 10))
+        if (px < 0 || dpx > 160)
+            return
+        var spacing = Math.max(2, radius * W * 0.7)
+        var n = Math.max(1, Math.min(8, Math.ceil(dpx / spacing)))
+        var k = strength * Math.min(1, dpx / 12) / Math.sqrt(n)
+        for (var i = 1; i <= n; i++) {
+            var f = i / n
+            root.enqueue(px + (nx - px) * f, py + (ny - py) * f, radius, k)
+        }
     }
 
     function rects() {
@@ -92,8 +101,8 @@ Item {
         if (p.rain <= 0 && p.cascade <= 0)
             return
         var all = root.rects()
-        var rs = all.filter(function (q) { return Math.min(q.w * root.screenSize.width, q.h * root.screenSize.height) >= 80 })
-        if (rs.length === 0)
+        var rs = all.filter(function (q) { return Math.min(q.w * root.screenSize.width, q.h * root.screenSize.height) >= 160 })
+        if (rs.length === 0 && p.rain <= 0)
             rs = all
         if (rs.length === 0)
             return
