@@ -6,6 +6,9 @@
 
 **A macOS Tahoe-inspired desktop shell for Hyprland, built with [Quickshell](https://quickshell.org).**
 
+![License](https://img.shields.io/badge/license-GPL--3.0-cba6f7?style=for-the-badge&labelColor=1e1e2e)
+![Hyprland](https://img.shields.io/badge/Hyprland-0.57+-89b4fa?style=for-the-badge&labelColor=1e1e2e)
+![Quickshell](https://img.shields.io/badge/Quickshell-0.3-94e2d5?style=for-the-badge&labelColor=1e1e2e)
 ![Last commit](https://img.shields.io/github/last-commit/kelian-4/lickintosh/dev?style=for-the-badge&labelColor=1e1e2e)
 ![Version](https://img.shields.io/github/v/tag/kelian-4/lickintosh?include_prereleases&style=for-the-badge&labelColor=1e1e2e&label=version)
 ![Stars](https://img.shields.io/github/stars/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
@@ -16,6 +19,14 @@
 </div>
 
 <img width="1366" height="768" alt="2026-11-15_13:12:24" src="https://github.com/user-attachments/assets/bba9e432-9503-44a3-b68d-7e639a09ac38" />
+
+<div align="center">
+
+| 🍎 **macOS Tahoe look** | 💧 **Liquid Glass & water** | 🔌 **Standalone plugin** |
+|:---:|:---:|:---:|
+| Menu bar, dock, Control Center, lockscreen, settings | Real refraction of what is behind the windows, with five water styles | `lickintosh_blur_v1`: usable in your own projects |
+
+</div>
 
 ## • what is in this repository •
 
@@ -250,3 +261,21 @@ lickintosh is an independent project, not affiliated with Apple. macOS and Tahoe
 ## • license •
 
 lickintosh is free software, released under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`). The full text is in the `LICENSE` file. Third-party components keep their own licenses, listed in `THIRD_PARTY_LICENSES/`.
+
+---
+
+<div align="center">
+
+### ⭐ Star history
+
+<a href="https://star-history.com/#kelian-4/lickintosh&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" />
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" width="600" />
+  </picture>
+</a>
+
+<sub>Made with 💜 for Hyprland · not affiliated with Apple</sub>
+
+</div>
