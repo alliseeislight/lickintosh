@@ -101,9 +101,7 @@ Item {
         if (p.rain <= 0 && p.cascade <= 0)
             return
         var all = root.rects()
-        var rs = all.filter(function (q) { return Math.min(q.w * root.screenSize.width, q.h * root.screenSize.height) >= 160 })
-        if (rs.length === 0 && p.rain <= 0)
-            rs = all
+        var rs = all
         if (rs.length === 0)
             return
         var area = 0
