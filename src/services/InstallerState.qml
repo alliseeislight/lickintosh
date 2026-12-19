@@ -55,17 +55,16 @@ Singleton {
         devInfoProc.running = true
     }
 
+    readonly property string devTool: shellInstallDir + "/tools/lickintosh-dev"
+
     function devInstall() {
         if (busy || !devValid) return
-        var git = ""
-        if (devMode === "branch")
-            git = "git -C \"$1\" fetch -q origin \"+refs/heads/$2:refs/remotes/origin/$2\" && git -C \"$1\" checkout -q -B \"$2\" \"origin/$2\" && "
-        else if (devMode === "pr")
-            git = "git -C \"$1\" fetch -q origin \"pull/$2/head\" && git -C \"$1\" checkout -q -B \"pr-$2\" FETCH_HEAD && "
-        var guard = devMode === "local" ? "" : "[ -z \"$(git -C \"$1\" status --porcelain)\" ] || { echo \"Modifications locales non commitées dans $1 : commite-les ou utilise la source locale.\"; echo \"[exit 1]\"; exit 1; }; "
-        var cmd = polkitAgent + guard + git + "LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch --no-hypr" + (optHyprpm ? "" : " --plugin-local")
-        runMain("dev", ["sh", "-c", cmd, "sh", repoDir, devValue])
+        var args = ["env", "LICKINTOSH_REPO=" + repoDir, "sh", devTool, "install", devMode]
+        if (devMode !== "local") args.push(devValue)
+        runMain("dev", args)
     }
+    function devStart() { detached("sh " + q(devTool) + " start") }
+    function devStable() { detached("sh " + q(devTool) + " stable") }
 
     function openShellLog() { openPath(stateDir + "/shell.log") }
 
@@ -316,6 +315,7 @@ Singleton {
                 if (k === "install" || k === "update") root.runPlan()
                 if (k === "update") root.readBranch()
                 if (k === "update" && code === 0 && root.optLaunch) root.restartShell()
+                if (k === "dev" && code === 0) root.devStart()
             }
         }
     }

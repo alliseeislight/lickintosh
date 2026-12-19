@@ -56,7 +56,7 @@ ContentPage {
         }
         IRow {
             icon: "settings/update.svg"; title: I18n.tr("Installer cette source")
-            subtitle: I18n.tr("Récupère la source, l'installe et relance le shell. Ta configuration Hyprland n'est jamais remplacée. Refusé s'il reste des modifications non commitées, sauf en mode local.")
+            subtitle: I18n.tr("Installe la source à côté de la version de base (dossier lickintosh-dev) puis la lance. Ton clone, ta version de base et ta configuration Hyprland ne sont pas modifiés.")
             IButton {
                 main: true
                 text: InstallerState.busy && InstallerState.runKind === "dev" ? I18n.tr("Installation…") : I18n.tr("Installer")
@@ -72,6 +72,8 @@ ContentPage {
 
     ContentSection {
         title: I18n.tr("Outils de développement")
+        IRow { icon: "settings/launchpad.svg"; title: I18n.tr("Lancer la version de test"); subtitle: I18n.tr("Arrête le shell en cours et lance la version de test déjà installée"); IButton { text: I18n.tr("Lancer"); onClicked: InstallerState.devStart() } }
+        IRow { icon: "settings/lockscreen.svg"; title: I18n.tr("Revenir à la version de base"); subtitle: I18n.tr("Arrête la version de test et relance le shell installé normalement"); IButton { main: true; text: I18n.tr("Revenir"); onClicked: InstallerState.devStable() } }
         IRow { icon: "settings/update.svg"; title: I18n.tr("Redémarrer le shell"); subtitle: I18n.tr("Arrête le shell puis le relance"); IButton { text: I18n.tr("Redémarrer"); onClicked: InstallerState.restartShell() } }
         IRow { icon: "settings/accessibility.svg"; title: I18n.tr("Journal du shell"); subtitle: InstallerState.stateDir + "/shell.log"; IButton { text: I18n.tr("Ouvrir"); onClicked: InstallerState.openShellLog() } }
         IRow { icon: "settings/general.svg"; title: I18n.tr("Dossier du clone"); subtitle: InstallerState.repoDir; IButton { text: I18n.tr("Ouvrir"); onClicked: InstallerState.openPath(InstallerState.repoDir) } }

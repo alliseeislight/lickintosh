@@ -964,5 +964,12 @@
  "Redémarrer le shell": "Restart the shell",
  "Journal du shell": "Shell log",
  "Dossier du clone": "Clone folder",
- "Développeur": "Developer"
+ "Développeur": "Developer",
+ "Installe la source à côté de la version de base (dossier lickintosh-dev) puis la lance. Ton clone, ta version de base et ta configuration Hyprland ne sont pas modifiés.": "Installs the source next to the base version (lickintosh-dev folder) then launches it. Your clone, your base version and your Hyprland configuration are not modified.",
+ "Lancer la version de test": "Launch the test version",
+ "Arrête le shell en cours et lance la version de test déjà installée": "Stops the running shell and launches the test version already installed",
+ "Lancer": "Launch",
+ "Revenir à la version de base": "Back to the base version",
+ "Arrête la version de test et relance le shell installé normalement": "Stops the test version and restarts the normally installed shell",
+ "Revenir": "Back"
 }
