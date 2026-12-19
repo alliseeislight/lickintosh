@@ -18,11 +18,15 @@ pub struct Entry {
 pub struct Place {
     pub label: String,
     pub translate: bool,
+    pub ejectable: bool,
     pub path: PathBuf,
     pub icon: Icon,
 }
 
 pub fn read_dir(path: &Path, show_hidden: bool) -> Result<Vec<Entry>, String> {
+    if path == Path::new(RECENT) {
+        return Ok(recents());
+    }
     let rd = std::fs::read_dir(path).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for item in rd.flatten() {
@@ -73,14 +77,15 @@ pub fn trash_files_dir() -> PathBuf {
 
 pub fn places() -> Vec<Place> {
     vec![
-        Place { label: "Dossier personnel".to_string(), translate: true, path: home(), icon: Icon::Home },
-        Place { label: "Bureau".to_string(), translate: true, path: user_dir("XDG_DESKTOP_DIR", "Desktop"), icon: Icon::Window },
-        Place { label: "Documents".to_string(), translate: true, path: user_dir("XDG_DOCUMENTS_DIR", "Documents"), icon: Icon::Folder },
-        Place { label: "Téléchargements".to_string(), translate: true, path: user_dir("XDG_DOWNLOAD_DIR", "Downloads"), icon: Icon::Download },
-        Place { label: "Images".to_string(), translate: true, path: user_dir("XDG_PICTURES_DIR", "Pictures"), icon: Icon::Photo },
-        Place { label: "Musique".to_string(), translate: true, path: user_dir("XDG_MUSIC_DIR", "Music"), icon: Icon::Music },
-        Place { label: "Vidéos".to_string(), translate: true, path: user_dir("XDG_VIDEOS_DIR", "Videos"), icon: Icon::Play },
-        Place { label: "Corbeille".to_string(), translate: true, path: trash_files_dir(), icon: Icon::Trash },
+        Place { label: "Dossier personnel".to_string(), translate: true, ejectable: false, path: home(), icon: Icon::Home },
+        Place { label: "Bureau".to_string(), translate: true, ejectable: false, path: user_dir("XDG_DESKTOP_DIR", "Desktop"), icon: Icon::Window },
+        Place { label: "Documents".to_string(), translate: true, ejectable: false, path: user_dir("XDG_DOCUMENTS_DIR", "Documents"), icon: Icon::Folder },
+        Place { label: "Téléchargements".to_string(), translate: true, ejectable: false, path: user_dir("XDG_DOWNLOAD_DIR", "Downloads"), icon: Icon::Download },
+        Place { label: "Images".to_string(), translate: true, ejectable: false, path: user_dir("XDG_PICTURES_DIR", "Pictures"), icon: Icon::Photo },
+        Place { label: "Musique".to_string(), translate: true, ejectable: false, path: user_dir("XDG_MUSIC_DIR", "Music"), icon: Icon::Music },
+        Place { label: "Vidéos".to_string(), translate: true, ejectable: false, path: user_dir("XDG_VIDEOS_DIR", "Videos"), icon: Icon::Play },
+        Place { label: "Récents".to_string(), translate: true, ejectable: false, path: PathBuf::from(RECENT), icon: Icon::Calendar },
+        Place { label: "Corbeille".to_string(), translate: true, ejectable: false, path: trash_files_dir(), icon: Icon::Trash },
     ]
 }
 
@@ -94,7 +99,7 @@ pub fn volumes() -> Vec<Place> {
             let path = PathBuf::from(&mount);
             let label = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| mount.clone());
             if !out.iter().any(|p| p.path == path) {
-                out.push(Place { label, translate: false, path, icon: Icon::Layers });
+                out.push(Place { label, translate: false, ejectable: true, path, icon: Icon::Layers });
             }
         }
     }
@@ -103,10 +108,112 @@ pub fn volumes() -> Vec<Place> {
 
 pub fn all_places() -> Vec<Place> {
     let mut places = places();
-    let trash = places.pop();
     places.extend(volumes());
-    places.extend(trash);
     places
+}
+
+pub const RECENT: &str = "recent:";
+
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() + 0 && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+            out.push(v);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+pub fn recents() -> Vec<Entry> {
+    let base = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share"));
+    let Ok(text) = std::fs::read_to_string(base.join("recently-used.xbel")) else { return Vec::new() };
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for part in text.split("href=\"file://").skip(1) {
+        let Some(end) = part.find('"') else { continue };
+        let path = PathBuf::from(percent_decode(&part[..end]));
+        if !seen.insert(path.clone()) {
+            continue;
+        }
+        let Ok(meta) = std::fs::metadata(&path) else { continue };
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let is_dir = meta.is_dir();
+        out.push(Entry { kind: kind_of(&name, is_dir), name, path, is_dir, size: if is_dir { 0 } else { meta.len() }, modified: meta.modified().ok() });
+    }
+    out.sort_by(|a, b| b.modified.cmp(&a.modified));
+    out.truncate(80);
+    out
+}
+
+pub fn eject(path: &Path) {
+    let _ = Command::new("gio").arg("mount").arg("-u").arg(path).spawn();
+}
+
+pub fn compress(paths: &[PathBuf], dir: &Path, suffix: &str) -> Option<PathBuf> {
+    let first = paths.first()?;
+    let base = if paths.len() == 1 { first.file_name()?.to_string_lossy().to_string() } else { suffix.to_string() };
+    let dst = unique_path(dir, &format!("{base}.tar.gz"), "2");
+    let mut cmd = Command::new("tar");
+    cmd.arg("-czf").arg(&dst).arg("-C").arg(first.parent()?);
+    for p in paths {
+        cmd.arg(p.file_name()?);
+    }
+    cmd.status().ok().filter(|s| s.success()).map(|_| dst)
+}
+
+pub fn extract(archive: &Path, dir: &Path) -> bool {
+    let name = archive.to_string_lossy().to_lowercase();
+    let status = if name.ends_with(".zip") {
+        Command::new("unzip").arg("-qo").arg(archive).arg("-d").arg(dir).status()
+    } else {
+        Command::new("tar").arg("-xf").arg(archive).arg("-C").arg(dir).status()
+    };
+    status.map(|s| s.success()).unwrap_or(false)
+}
+
+pub fn open_with_apps(path: &Path) -> Vec<(String, String)> {
+    let mime = Command::new("xdg-mime").args(["query", "filetype"]).arg(path).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    if mime.is_empty() {
+        return Vec::new();
+    }
+    let out = Command::new("gio").args(["mime", &mime]).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
+    let mut apps = Vec::new();
+    for line in out.lines() {
+        let id = line.trim();
+        if !id.ends_with(".desktop") || apps.iter().any(|(_, i): &(String, String)| i == id) {
+            continue;
+        }
+        let name = desktop_name(id).unwrap_or_else(|| id.trim_end_matches(".desktop").to_string());
+        apps.push((name, id.to_string()));
+        if apps.len() >= 5 {
+            break;
+        }
+    }
+    apps
+}
+
+fn desktop_name(id: &str) -> Option<String> {
+    let dirs = [home().join(".local/share/applications"), PathBuf::from("/usr/share/applications"), PathBuf::from("/usr/local/share/applications")];
+    for d in dirs {
+        if let Ok(text) = std::fs::read_to_string(d.join(id)) {
+            for line in text.lines() {
+                if let Some(n) = line.strip_prefix("Name=") {
+                    return Some(n.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+pub fn launch_with(desktop_id: &str, path: &Path) {
+    let _ = Command::new("gtk-launch").arg(desktop_id).arg(path).spawn();
 }
 
 pub fn open(path: &Path) {

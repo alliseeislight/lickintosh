@@ -1,6 +1,6 @@
 use crate::fs::{self, Entry, Kind, Place};
 use lickintosh_ui::chrome::{self, INSET, TOOLBAR_HEIGHT};
-use lickintosh_ui::components::{self, HeaderColumn, PromptLabels, PromptResult, TabEvent, TextPrompt};
+use lickintosh_ui::components::{self, HeaderColumn, PromptLabels, PromptResult, SidebarItem, TabEvent, TextPrompt};
 use lickintosh_ui::files::{draw_glyph, draw_thumb};
 use lickintosh_ui::format::truncate;
 use lickintosh_ui::thumbs::Thumbs;
@@ -21,6 +21,9 @@ const HEADER_HEIGHT: f32 = 24.0;
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
     NewTab,
+    Compress,
+    Extract,
+    OpenWith(usize),
     Duplicate,
     Alias,
     Info,
@@ -40,6 +43,7 @@ enum Cmd {
 }
 
 enum Event {
+    ContextOpen(usize),
     Press(usize),
     Drag(usize, f32),
     DropHover(usize),
@@ -80,10 +84,16 @@ struct RenameState {
     prompt: TextPrompt,
 }
 
-fn item_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> Option<Cmd> {
+fn item_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool, apps: &[(String, String)], archive: bool) -> Option<Cmd> {
     let mut out = None;
     if ui.add(MenuItem::new(tr.tr("Ouvrir")).icon(Icon::Folder)).clicked() {
         out = Some(Cmd::Open);
+    }
+    for (i, (name, _)) in apps.iter().enumerate() {
+        let label = format!("{} {}", tr.tr("Ouvrir avec"), name);
+        if ui.add(MenuItem::new(&label)).clicked() {
+            out = Some(Cmd::OpenWith(i));
+        }
     }
     if ui.add(MenuItem::new(tr.tr("Aperçu rapide")).icon(Icon::Eye).shortcut("Espace")).clicked() {
         out = Some(Cmd::QuickLook);
@@ -111,6 +121,12 @@ fn item_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> Option<
         }
         if ui.add(MenuItem::new(tr.tr("Créer un alias")).shortcut("Ctrl L")).clicked() {
             out = Some(Cmd::Alias);
+        }
+        if ui.add(MenuItem::new(tr.tr("Compresser"))).clicked() {
+            out = Some(Cmd::Compress);
+        }
+        if archive && ui.add(MenuItem::new(tr.tr("Extraire"))).clicked() {
+            out = Some(Cmd::Extract);
         }
     }
     ui.separator();
@@ -184,6 +200,8 @@ pub struct Finder {
     show_path_bar: bool,
     show_status_bar: bool,
     free: Option<u64>,
+    sidebar_hover: Option<usize>,
+    open_with: (PathBuf, Vec<(String, String)>),
     info: Option<Vec<(String, String)>>,
     goto: Option<TextPrompt>,
 }
@@ -244,6 +262,8 @@ impl Finder {
             show_path_bar: true,
             show_status_bar: true,
             free: None,
+            sidebar_hover: None,
+            open_with: (PathBuf::new(), Vec::new()),
             info: None,
             goto: None,
         };
@@ -326,7 +346,7 @@ impl Finder {
     }
 
     fn bars_height(&self) -> f32 {
-        (if self.show_path_bar { 26.0 } else { 0.0 }) + (if self.show_status_bar { 24.0 } else { 0.0 })
+        (if self.show_path_bar && self.cwd != std::path::Path::new(fs::RECENT) { 26.0 } else { 0.0 }) + (if self.show_status_bar { 24.0 } else { 0.0 })
     }
 
     fn bottom_bars(&mut self, ctx: &mut Context, f: chrome::Frame, pal: &Palette) {
@@ -348,7 +368,7 @@ impl Finder {
             }
             components::status_bar(ctx, "status-bar", rect(x, y, w, 24.0), &text, pal);
         }
-        if self.show_path_bar {
+        if self.show_path_bar && self.cwd != std::path::Path::new(fs::RECENT) {
             y -= 26.0;
             let mut paths: Vec<PathBuf> = Vec::new();
             let mut segments: Vec<String> = Vec::new();
@@ -637,6 +657,24 @@ impl Finder {
         let suffix = tr.tr("copie").to_string();
         match cmd {
             Cmd::NewTab => self.new_tab(),
+            Cmd::Compress => {
+                let paths: Vec<PathBuf> = self.selected.iter().cloned().collect();
+                if let Some(d) = fs::compress(&paths, &self.cwd, tr.tr("Archive")) {
+                    self.reload();
+                    self.select_paths(vec![d]);
+                }
+            }
+            Cmd::Extract => {
+                if let Some(e) = self.current_entry() {
+                    fs::extract(&e.path, &self.cwd);
+                    self.reload();
+                }
+            }
+            Cmd::OpenWith(i) => {
+                if let (Some(e), Some((_, id))) = (self.current_entry(), self.open_with.1.get(i)) {
+                    fs::launch_with(id, &e.path);
+                }
+            }
             Cmd::CloseTab => self.close_tab(self.active),
             Cmd::Open if self.view == 2 => {
                 if let Some(e) = self.col_entry() {
@@ -858,7 +896,7 @@ impl Finder {
         if ctx.input.take_key(Key::Up) {
             self.move_cursor(-cols, extend);
         }
-        if self.view == 0 {
+        if self.view == 0 || self.view == 3 {
             if ctx.input.take_key(Key::Right) {
                 self.move_cursor(1, extend);
             }
@@ -889,6 +927,7 @@ impl Finder {
         let can_paste = self.clipboard.is_some();
         let reveal = self.reveal.take();
         let hover_prev = self.drop_hover;
+        let open_with = &self.open_with.1;
         self.drop_hover = None;
         let bottom = 12.0 + self.bars_height();
         let tab_h = self.tab_height();
@@ -966,12 +1005,15 @@ impl Finder {
                 {
                     events.push(Event::DropHover(idx));
                 }
-                if res.secondary_clicked && !selected.contains(&e.path) {
-                    events.push(Event::ContextSelect(idx));
+                if res.secondary_clicked {
+                    events.push(Event::ContextOpen(idx));
+                    if !selected.contains(&e.path) {
+                        events.push(Event::ContextSelect(idx));
+                    }
                 }
                 let mut cmd = None;
                 context_menu(ui.ctx, res, 230.0, |ui| {
-                    cmd = item_menu(ui, &tr, in_trash, can_paste);
+                    cmd = item_menu(ui, &tr, in_trash, can_paste, open_with, e.kind == Kind::Archive);
                     if cmd.is_some() {
                         ui.ctx.set_popup(pid, false);
                     }
@@ -1088,6 +1130,12 @@ impl Finder {
                     }
                 }
                 Event::DropHover(idx) => self.drop_hover = Some(idx),
+                Event::ContextOpen(idx) => {
+                    let e = &self.entries[idx];
+                    if self.open_with.0 != e.path {
+                        self.open_with = (e.path.clone(), if e.is_dir { Vec::new() } else { fs::open_with_apps(&e.path) });
+                    }
+                }
                 Event::Open(idx) => self.open_entry(idx),
                 Event::ContextSelect(idx) => self.select_only(idx),
                 Event::Click { .. } if was_dragging => {}
@@ -1113,6 +1161,24 @@ impl Finder {
             if ctx.input.released {
                 let paths = self.drag.take().unwrap_or_default();
                 self.press = None;
+                if self.drop_hover.is_none()
+                    && let Some(pi) = self.sidebar_hover
+                {
+                    let place = &self.places[pi];
+                    if place.path == fs::trash_files_dir() {
+                        for p in &paths {
+                            let _ = trash::delete(p);
+                        }
+                    } else if place.path != std::path::Path::new(fs::RECENT) {
+                        let dest = place.path.clone();
+                        let suffix = tr.tr("copie").to_string();
+                        let copy = ctx.input.modifiers.command;
+                        for p in &paths {
+                            let _ = if copy { fs::copy_into(p, &dest, &suffix) } else { fs::move_into(p, &dest, &suffix) };
+                        }
+                    }
+                    self.reload();
+                }
                 if let Some(t) = self.drop_hover {
                     let dest = self.entries[t].path.clone();
                     let suffix = tr.tr("copie").to_string();
@@ -1222,6 +1288,88 @@ impl Finder {
             if double {
                 self.apply(ctx, Cmd::Open);
             }
+        }
+    }
+
+    fn gallery_page(&mut self, ctx: &mut Context, f: chrome::Frame, pal: &Palette) {
+        let tr = self.i18n.clone();
+        let vis = self.visible();
+        if vis.is_empty() {
+            components::empty_state(ctx, "empty-gallery", f.content, tr.tr("Dossier vide"));
+            return;
+        }
+        let top = TOOLBAR_HEIGHT + 2.0 * INSET + self.tab_height();
+        let bars = self.bars_height();
+        let cur = self.cursor.filter(|c| vis.contains(c)).unwrap_or(vis[0]);
+        if self.cursor != Some(cur) || self.selected.len() != 1 {
+            self.select_only(cur);
+        }
+        let entry = self.entries[cur].clone();
+        if entry.kind == Kind::Image
+            && let Some(t) = self.thumbs.as_mut()
+        {
+            t.open_preview(ctx, &entry.path);
+        }
+        let preview = if entry.kind == Kind::Image { self.thumbs.as_ref().and_then(|t| t.preview()) } else { None };
+        let strip_h = 104.0;
+        let area = rect(f.content.min.x + INSET, top, f.content.width() - 2.0 * INSET, f.screen.height() - top - strip_h - bars - 40.0);
+        let strip_y = f.screen.height() - bars - strip_h;
+        let pos = vis.iter().position(|&i| i == cur).unwrap_or(0);
+        let cell = 88.0;
+        let per = (((f.content.width() - 24.0) / cell) as usize).max(1);
+        let start = pos.saturating_sub(per / 2).min(vis.len().saturating_sub(per));
+        let end = (start + per).min(vis.len());
+        let meta = format!("{} · {}", tr.tr(fs::kind_label(entry.kind)), if entry.is_dir { String::new() } else { fs::format_size(entry.size, tr.tr("o")) });
+        let mut picked = None;
+        let mut opened = None;
+        let entries = &self.entries;
+        let mut thumbs = self.thumbs.as_mut();
+        region(ctx, "gallery", f.content, |ui| {
+            let name_l = ui.layout_text(&truncate(&entry.name, 60), &TextStyle::new(14.0).weight(Weight::Semibold));
+            let meta_l = ui.layout_text(&meta, &TextStyle::new(12.0));
+            {
+                let mut p = ui.painter();
+                match preview {
+                    Some(tex) => {
+                        let scale = (area.width() / tex.width as f32).min(area.height() / tex.height as f32).min(1.0);
+                        let r = Rect::from_center_size(area.center(), vec2(tex.width as f32 * scale, tex.height as f32 * scale));
+                        p.image(r, Corner::Radius(10.0), tex.id, rect(0.0, 0.0, 1.0, 1.0), Color::WHITE);
+                    }
+                    None => draw_glyph(&mut p, area.center(), 180.0, entry.kind, pal),
+                }
+                p.text_centered(rect(area.min.x, area.max.y + 2.0, area.width(), 22.0), &name_l, pal.text(), 1.0);
+                p.text_centered(rect(area.min.x, area.max.y + 22.0, area.width(), 18.0), &meta_l, pal.text_secondary, 1.0);
+            }
+            let total = (end - start) as f32 * cell;
+            let x0 = f.content.min.x + (f.content.width() - total) * 0.5;
+            for (k, &idx) in vis[start..end].iter().enumerate() {
+                let e = &entries[idx];
+                let r = rect(x0 + k as f32 * cell, strip_y + 12.0, cell - 6.0, 78.0);
+                let res = ui.interact(Id::new(("gal", k)), r, Sense::Click);
+                let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                let mut p = ui.painter();
+                if idx == cur {
+                    p.fill(r.expand(3.0), Corner::Radius(12.0), pal.selection);
+                    p.stroke(r.expand(3.0), Corner::Radius(12.0), 2.0, pal.accent);
+                } else if res.hovered {
+                    p.fill(r.expand(3.0), Corner::Radius(12.0), Color::black(0.05));
+                }
+                match tex {
+                    Some(t) => draw_thumb(&mut p, r.center(), 68.0, t),
+                    None => draw_glyph(&mut p, r.center(), 52.0, e.kind, pal),
+                }
+                if res.double_clicked {
+                    opened = Some(idx);
+                } else if res.clicked() {
+                    picked = Some(idx);
+                }
+            }
+        });
+        if let Some(i) = picked {
+            self.select_only(i);
+        }
+        if let Some(i) = opened {
+            self.open_entry(i);
         }
     }
 
@@ -1372,27 +1520,45 @@ impl Finder {
 
     fn sidebar(&mut self, ctx: &mut Context, f: chrome::Frame) {
         let tr = self.i18n.clone();
-        let items: Vec<(Icon, &str)> = self.places.iter().map(|p| (p.icon, if p.translate { tr.tr(&p.label) } else { p.label.as_str() })).collect();
-        let mut selected = self.place;
-        let mut changed = false;
+        let pal = palette(self.dark);
+        let mut items: Vec<SidebarItem> = Vec::new();
+        let mut map: Vec<Option<usize>> = Vec::new();
+        items.push(SidebarItem::Header(tr.tr("Favoris")));
+        map.push(None);
+        for (i, p) in self.places.iter().enumerate().filter(|(_, p)| !p.ejectable) {
+            let label = if p.translate { tr.tr(&p.label) } else { p.label.as_str() };
+            items.push(SidebarItem::Row { icon: p.icon, label, ejectable: false });
+            map.push(Some(i));
+        }
+        if self.places.iter().any(|p| p.ejectable) {
+            items.push(SidebarItem::Header(tr.tr("Emplacements")));
+            map.push(None);
+            for (i, p) in self.places.iter().enumerate().filter(|(_, p)| p.ejectable) {
+                items.push(SidebarItem::Row { icon: p.icon, label: p.label.as_str(), ejectable: true });
+                map.push(Some(i));
+            }
+        }
+        let selected = map.iter().position(|m| *m == Some(self.place));
         let labels = [tr.tr("Fermer"), tr.tr("Réduire"), tr.tr("Agrandir")];
         let mut light = None;
+        let mut out = components::SidebarOut::default();
         let origin = vec2(f.sidebar.min.x + 20.0, f.sidebar.min.y + 20.0);
         chrome::sidebar(ctx, "sidebar", f.sidebar, |ui| {
             light = chrome::traffic_lights(ui, origin, labels);
-            ui.space(34.0);
-            ui.secondary(tr.tr("Favoris"));
-            ui.space(4.0);
+            ui.space(30.0);
             ScrollArea::new().id("places").show(ui, |ui| {
-                changed = nav_list(ui, &mut selected, &items);
+                out = components::sidebar_list(ui, selected, &items, pal.text_secondary);
             });
         });
+        self.sidebar_hover = out.hovered.and_then(|i| map[i]);
         if let Some(i) = light {
             chrome::window_action(ctx, i);
         }
-        if changed {
-            self.place = selected;
-            let path = self.places[selected].path.clone();
+        if let Some(pi) = out.eject.and_then(|i| map[i]) {
+            fs::eject(&self.places[pi].path);
+        } else if let Some(pi) = out.clicked.and_then(|i| map[i]) {
+            self.place = pi;
+            let path = self.places[pi].path.clone();
             self.navigate(path);
         }
     }
@@ -1410,6 +1576,8 @@ impl Finder {
         }
         let title = if self.cwd == fs::trash_files_dir() {
             tr.tr("Corbeille").to_string()
+        } else if self.cwd == std::path::Path::new(fs::RECENT) {
+            tr.tr("Récents").to_string()
         } else {
             self.cwd.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "/".into())
         };
@@ -1417,8 +1585,8 @@ impl Finder {
         let right = f.screen.max.x - 12.0;
         let search_w = 190.0;
         self.search_focused = components::search_capsule(ctx, "search", rect(right - search_w, y, search_w, 40.0), &mut self.search, tr.tr("Rechercher"));
-        let labels = [tr.tr("Icônes"), tr.tr("Liste"), tr.tr("Colonnes")];
-        let seg_w = 230.0;
+        let labels = [tr.tr("Icônes"), tr.tr("Liste"), tr.tr("Colonnes"), tr.tr("Galerie")];
+        let seg_w = 310.0;
         components::segmented_capsule(ctx, "view", rect(right - search_w - 12.0 - seg_w, y, seg_w, 40.0), &mut self.view, &labels);
         let hidden = self.show_hidden;
         let (sort_col, path_bar, status_bar) = (self.sort_col, self.show_path_bar, self.show_status_bar);
@@ -1519,6 +1687,8 @@ impl App for Finder {
         }
         if self.view == 2 {
             self.columns_page(ctx, f, &pal);
+        } else if self.view == 3 {
+            self.gallery_page(ctx, f, &pal);
         } else {
             self.page(ctx, f, &pal);
         }

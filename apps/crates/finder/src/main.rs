@@ -27,6 +27,7 @@ fn main() -> Result<(), String> {
                 view = match args.get(i).map(String::as_str) {
                     Some("list") => 1,
                     Some("columns") => 2,
+                    Some("gallery") => 3,
                     _ => 0,
                 };
             }

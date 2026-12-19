@@ -247,3 +247,68 @@ pub fn info_dialog(ctx: &mut Context, id: &'static str, open: &mut bool, title: 
         }
     });
 }
+
+pub enum SidebarItem<'a> {
+    Header(&'a str),
+    Row { icon: Icon, label: &'a str, ejectable: bool },
+}
+
+#[derive(Default)]
+pub struct SidebarOut {
+    pub clicked: Option<usize>,
+    pub eject: Option<usize>,
+    pub hovered: Option<usize>,
+}
+
+pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem], hint_color: Color) -> SidebarOut {
+    let mut out = SidebarOut::default();
+    let w = ui.available_width();
+    let old = ui.spacing;
+    ui.spacing = 2.0;
+    for (i, item) in items.iter().enumerate() {
+        match item {
+            SidebarItem::Header(text) => {
+                ui.space(8.0);
+                let layout = ui.layout_text(text, &TextStyle::new(12.0).weight(Weight::Semibold));
+                let r = ui.allocate(vec2(w, 22.0));
+                ui.painter().text(vec2(r.min.x + 10.0, r.center().y - layout.size.y * 0.5), &layout, hint_color);
+            }
+            SidebarItem::Row { icon, label, ejectable } => {
+                let r = ui.allocate_response(vec2(w, 36.0), Sense::Press);
+                let eject_rect = rect(r.rect.max.x - 32.0, r.rect.min.y + 6.0, 24.0, 24.0);
+                let eject = if *ejectable { Some(ui.interact(Id::new(("eject", i)), eject_rect, Sense::Click)) } else { None };
+                let on = selected == Some(i);
+                let layout = ui.layout_text(label, &TextStyle::new(ui.ctx.theme.body_size).weight(if on { Weight::Semibold } else { Weight::Medium }));
+                let accent = ui.ctx.theme.accent;
+                let text_color = ui.surface.text_color();
+                let strong = ui.surface.strong_fill_color();
+                let soft = ui.surface.fill_color();
+                let pointer_in = ui.ctx.input.pointer.map(|p| r.rect.contains(p)).unwrap_or(false);
+                let mut p = ui.painter();
+                if on {
+                    p.fill(r.rect, Corner::Capsule, strong);
+                } else if r.hovered {
+                    p.fill(r.rect, Corner::Capsule, soft);
+                }
+                p.icon(vec2(r.rect.min.x + 22.0, r.rect.center().y), 17.0, *icon, if on { accent } else { text_color });
+                p.text(vec2(r.rect.min.x + 42.0, r.rect.center().y - layout.size.y * 0.5), &layout, text_color);
+                if let Some(e) = &eject {
+                    let c = eject_rect.center();
+                    p.icon(vec2(c.x, c.y - 2.0), 11.0, Icon::ChevronUp, hint_color);
+                    p.line(vec2(c.x - 5.0, c.y + 5.0), vec2(c.x + 5.0, c.y + 5.0), 1.6, hint_color);
+                    if e.clicked() {
+                        out.eject = Some(i);
+                    }
+                }
+                if pointer_in {
+                    out.hovered = Some(i);
+                }
+                if r.clicked && out.eject.is_none() {
+                    out.clicked = Some(i);
+                }
+            }
+        }
+    }
+    ui.spacing = old;
+    out
+}
