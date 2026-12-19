@@ -78,9 +78,7 @@
  "Keyboard Shortcuts Reference": "Référence des raccourcis clavier",
  "Last Edit Location": "Dernier emplacement de modification",
  "Left": "Gauche",
-   "Locale": "Paramètres régionaux",
-  "Disposition clavier": "Disposition clavier",
-
+ "Locale": "Paramètres régionaux",
  "Lock Screen": "Verrouiller l'écran",
  "Log Out…": "Fermer la session…",
  "More Info…": "Plus d'informations…",
@@ -213,6 +211,7 @@
  "Connectivity": "Connectivité",
  "Dark": "Sombre",
  "Display": "Écran",
+ "Disposition clavier": "Disposition clavier",
  "Gaming": "Jeux",
  "Glass": "Verre",
  "High Power": "Haute puissance",

@@ -816,9 +816,9 @@ Item {
                     }
                 }
 
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 8
 
                     CFText {
                         text: I18n.tr("Disposition clavier")
@@ -828,34 +828,39 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    Repeater {
-                        model: KeyboardState.layoutOptions
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
 
-                        Rectangle {
-                            id: kbChip
-                            required property var modelData
-                            readonly property bool active: KeyboardState.selectedLayout === modelData.id
-                            implicitWidth: kbLabel.implicitWidth + 24
-                            implicitHeight: 28
-                            radius: 8
-                            color: active ? Theme.accent : (kbArea.containsMouse ? Theme.fillHover : Theme.fillControl)
+                        Repeater {
+                            model: KeyboardState.layoutOptions
 
-                            CFText {
-                                id: kbLabel
-                                anchors.centerIn: parent
-                                text: kbChip.modelData.label
-                                font.pixelSize: 13
-                                color: kbChip.active ? Theme.onAccent : Theme.textPrimary
-                            }
+                            Rectangle {
+                                id: kbChip
+                                required property var modelData
+                                readonly property bool active: KeyboardState.selectedLayout === modelData.id
+                                implicitWidth: kbLabel.implicitWidth + 24
+                                implicitHeight: 28
+                                radius: 8
+                                color: active ? Theme.accent : (kbArea.containsMouse ? Theme.fillHover : Theme.fillControl)
 
-                            MouseArea {
-                                id: kbArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ShellConfig.options.general.keyboardLayout = kbChip.modelData.id
-                                    KeyboardState.apply()
+                                CFText {
+                                    id: kbLabel
+                                    anchors.centerIn: parent
+                                    text: kbChip.modelData.label
+                                    font.pixelSize: 13
+                                    color: kbChip.active ? Theme.onAccent : Theme.textPrimary
+                                }
+
+                                MouseArea {
+                                    id: kbArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ShellConfig.options.general.keyboardLayout = kbChip.modelData.id
+                                        KeyboardState.apply()
+                                    }
                                 }
                             }
                         }
