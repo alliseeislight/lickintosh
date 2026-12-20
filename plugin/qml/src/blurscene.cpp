@@ -1,3 +1,5 @@
+// Mainteneur : tom-jm69 (https://github.com/tom-jm69)
+
 #include "blurscene.h"
 
 #include <QtGui/QOpenGLContext>

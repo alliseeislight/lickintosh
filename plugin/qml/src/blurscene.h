@@ -1,5 +1,7 @@
 #pragma once
 
+// Mainteneur : tom-jm69 (https://github.com/tom-jm69)
+
 #include <QtQuick/QQuickItem>
 #include <QtQml/qqmlregistration.h>
 #include <atomic>

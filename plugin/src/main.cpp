@@ -1,6 +1,8 @@
 // lickintosh_blur : expose aux clients autorisés la scène rendue par Hyprland à un niveau
 // de layer-shell donné, sous forme de buffers dmabuf.
 //
+// Mainteneur : tom-jm69 (https://github.com/tom-jm69)
+//
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/output/Monitor.hpp>
