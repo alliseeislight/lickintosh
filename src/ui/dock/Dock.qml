@@ -112,10 +112,6 @@ Scope {
         return { x: win.screen.width / 2 - 24, y: win.screen.height - dockRoot.dockHeight, w: 48, h: 48, output: win.screen.name }
     }
 
-    Component.onCompleted: {
-        WindowFx.rectProvider = function(appId) { return dockRoot.iconRectFor(appId) || dockRoot.dockFallbackRect() }
-    }
-
     function resolveIcon(appId) {
         return IconResolver.forAppId(appId)
     }
@@ -355,6 +351,7 @@ Scope {
         _hyprClients.running = true
         _hyprActive.running  = true
         _stateLoad.running   = true
+        WindowFx.rectProvider = function(appId) { return dockRoot.iconRectFor(appId) || dockRoot.dockFallbackRect() }
         if (!dockRoot.pinned) _hideTimer.restart()
     }
 
