@@ -6,6 +6,7 @@
 #include <mutex>
 #include <thread>
 
+class QOpenGLContext;
 struct wl_display;
 struct lickintosh_blur_scene_v1;
 
@@ -87,6 +88,7 @@ private:
     int m_current = -1;     // index affiché
     uint32_t m_releaseMask = 0; // buffers à rendre
     bool m_resetPending = false;
+    QOpenGLContext *m_glCtx = nullptr; // context owning the imports (render thread)
 
     // callbacks Wayland (thread Wayland)
     static void onReset(void *, lickintosh_blur_scene_v1 *);
