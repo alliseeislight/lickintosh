@@ -22,10 +22,16 @@ add_custom_command(OUTPUT ${GEN}/lickintosh-blur-v1-server.h ${GEN}/lickintosh-b
   COMMAND ${WAYLAND_SCANNER} client-header ${PROTO_XML} ${GEN}/lickintosh-blur-v1-client.h
   COMMAND ${WAYLAND_SCANNER} private-code ${PROTO_XML} ${GEN}/lickintosh-blur-v1.c
   DEPENDS ${PROTO_XML})
-add_custom_target(lickintosh_blur_proto DEPENDS ${GEN}/lickintosh-blur-v1-server.h)
+set(FX_XML ${CMAKE_SOURCE_DIR}/protocol/lickintosh-window-fx-v1.xml)
+add_custom_command(OUTPUT ${GEN}/lickintosh-window-fx-v1-server.h ${GEN}/lickintosh-window-fx-v1.c ${GEN}/lickintosh-window-fx-v1-client.h
+  COMMAND ${WAYLAND_SCANNER} server-header ${FX_XML} ${GEN}/lickintosh-window-fx-v1-server.h
+  COMMAND ${WAYLAND_SCANNER} client-header ${FX_XML} ${GEN}/lickintosh-window-fx-v1-client.h
+  COMMAND ${WAYLAND_SCANNER} private-code ${FX_XML} ${GEN}/lickintosh-window-fx-v1.c
+  DEPENDS ${FX_XML})
+add_custom_target(lickintosh_blur_proto DEPENDS ${GEN}/lickintosh-blur-v1-server.h ${GEN}/lickintosh-window-fx-v1-server.h)
 
 # --- plugin ---
-add_library(lickintosh_blur SHARED src/main.cpp ${GEN}/lickintosh-blur-v1.c)
+add_library(lickintosh_blur SHARED src/main.cpp src/windowfx.cpp ${GEN}/lickintosh-blur-v1.c ${GEN}/lickintosh-window-fx-v1.c)
 add_dependencies(lickintosh_blur lickintosh_blur_proto)
 target_include_directories(lickintosh_blur PRIVATE ${GEN})
 target_compile_options(lickintosh_blur PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-c++11-narrowing --no-gnu-unique)

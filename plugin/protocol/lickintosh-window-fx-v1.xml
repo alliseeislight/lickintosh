@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="lickintosh_window_fx_v1">
+  <copyright>
+    Protocole maison du plugin lickintosh-plugin. Réservé aux processus autorisés.
+  </copyright>
+
+  <interface name="lickintosh_window_fx_manager_v1" version="1">
+    <description summary="transformateur de fenêtre d'Hyprland">
+      Expose le transformateur de fenêtre d'Hyprland : la fenêtre est rendue dans une texture,
+      puis dessinée par un maillage et des shaders fournis par le client. Le plugin ne contient
+      aucune animation.
+    </description>
+
+    <enum name="error">
+      <entry name="unauthorized" value="0"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+
+    <request name="watch_windows">
+      <description summary="être prévenu de l'ouverture des fenêtres">
+        Chaque nouvelle fenêtre est masquée (transparente) pendant un court délai, le temps que
+        le client réponde avec get_window_fx puis start, sinon elle est affichée normalement.
+      </description>
+    </request>
+
+    <request name="get_window_fx">
+      <arg name="id" type="new_id" interface="lickintosh_window_fx_v1"/>
+      <arg name="address" type="string" summary="adresse de la fenêtre (0x...), comme hyprctl"/>
+    </request>
+
+    <event name="window_opened">
+      <arg name="address" type="string"/>
+      <arg name="app_id" type="string"/>
+      <arg name="output" type="string" summary="nom du moniteur"/>
+      <arg name="x" type="fixed" summary="position, pixels logiques relatifs au moniteur"/>
+      <arg name="y" type="fixed"/>
+      <arg name="width" type="fixed"/>
+      <arg name="height" type="fixed"/>
+    </event>
+  </interface>
+
+  <interface name="lickintosh_window_fx_v1" version="1">
+    <description summary="effet appliqué à une fenêtre">
+      Uniformes fournis aux shaders : sampler2D u_tex, float u_progress (0..1), float u_time
+      (secondes depuis start), vec2 u_size (pixels du canevas), vec4 u_window (x, y, w, h de la
+      fenêtre en pixels du canevas, origine en haut à gauche), vec4 u_canvas (x, y de l'origine du
+      canevas dans le moniteur en pixels, échelle, 0), vec4 u_texrect (u0, v0, u1, v1 de la fenêtre
+      dans u_tex), vec4 u_params[4]. Vertex : attribut vec2 a_uv (0..1 sur la fenêtre), fonction
+      vec4 lk_clip(vec2 pixel_canevas), vec2 lk_texuv(vec2 uv). Fragment : sortie vec4 fragColor,
+      prémultipliée. Le plugin ajoute l'en-tête (#version 300 es et déclarations).
+    </description>
+
+    <enum name="failure">
+      <entry name="no_window" value="0"/>
+      <entry name="compile" value="1"/>
+      <entry name="invalid" value="2"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+
+    <request name="set_program">
+      <arg name="vertex" type="string"/>
+      <arg name="fragment" type="string"/>
+      <arg name="cols" type="uint" summary="subdivisions du maillage, 1..128"/>
+      <arg name="rows" type="uint"/>
+    </request>
+
+    <request name="set_params">
+      <arg name="values" type="array" summary="jusqu'à 16 float32"/>
+    </request>
+
+    <request name="set_margins">
+      <arg name="left" type="fixed"/>
+      <arg name="top" type="fixed"/>
+      <arg name="right" type="fixed"/>
+      <arg name="bottom" type="fixed"/>
+    </request>
+
+    <request name="start">
+      <arg name="duration_ms" type="uint"/>
+      <arg name="reverse" type="uint" summary="1 : u_progress va de 1 à 0"/>
+    </request>
+
+    <request name="release"/>
+
+    <event name="finished"/>
+    <event name="failed">
+      <arg name="reason" type="uint"/>
+      <arg name="message" type="string"/>
+    </event>
+  </interface>
+</protocol>

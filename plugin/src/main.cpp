@@ -37,6 +37,7 @@ extern "C" {
 #include <vector>
 
 #include "lickintosh-blur-v1-server.h"
+#include "common.h"
 
 using namespace Hyprutils::Memory;
 
@@ -113,7 +114,7 @@ static std::string readFirstLine(const std::string& path) {
     return s;
 }
 
-static bool clientAuthorized(wl_client* client) {
+bool clientAuthorized(wl_client* client) {
     pid_t pid = 0;
     uid_t uid = 0;
     gid_t gid = 0;
@@ -633,6 +634,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!g_global)
         throw std::runtime_error("[lickintosh_blur] wl_global_create a échoué");
 
+    windowFxInit();
+
     g_stageListener = Event::bus()->m_events.render.stage.listen([](Event::SRenderStageEvent e) { onRenderStage(e); });
 
     // niveau overlay : accroche juste avant le premier layer overlay
@@ -657,6 +660,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    windowFxExit();
     g_stageListener.reset();
 
     if (g_renderLayerHook) {
