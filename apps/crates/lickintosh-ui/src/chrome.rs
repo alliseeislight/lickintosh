@@ -74,7 +74,7 @@ pub fn sidebar(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&
 }
 
 pub fn toolbar_group(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&mut Ui)) {
-    Panel::new(id, rect).corner(Corner::Capsule).padding(4.0).show(ctx, f);
+    Panel::new(id, rect).corner(Corner::Capsule).padding(0.0).show(ctx, f);
 }
 
 pub fn edge_fade(ctx: &mut Context, id: &'static str, area: Rect, color: Color) {

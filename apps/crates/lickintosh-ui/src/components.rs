@@ -4,12 +4,27 @@ use crate::theme::Palette;
 use rust_glass::prelude::*;
 
 pub fn nav_buttons(ctx: &mut Context, id: &'static str, pos: Vec2, can_back: bool, can_forward: bool) -> (bool, bool) {
+    let area = rect(pos.x, pos.y, 92.0, 40.0);
     let (mut back, mut forward) = (false, false);
-    chrome::toolbar_group(ctx, id, rect(pos.x, pos.y, 92.0, 40.0), |ui| {
-        ui.horizontal(|ui| {
-            ui.add_enabled(can_back, |ui| back = ui.icon_button(Icon::ChevronLeft).clicked());
-            ui.add_enabled(can_forward, |ui| forward = ui.icon_button(Icon::ChevronRight).clicked());
-        });
+    chrome::toolbar_group(ctx, id, area, |ui| {
+        let text = ui.surface.text_color();
+        for (i, (icon, enabled)) in [(Icon::ChevronLeft, can_back), (Icon::ChevronRight, can_forward)].into_iter().enumerate() {
+            let half = rect(area.min.x + 46.0 * i as f32, area.min.y, 46.0, area.height());
+            let res = ui.interact(Id::new((id, i)), half, Sense::Click);
+            let mut p = ui.painter();
+            if enabled && (res.hovered || res.held) {
+                let alpha = if res.held { 0.14 } else { 0.07 };
+                p.fill(half.shrink(3.0), Corner::Capsule, Color::black(alpha));
+            }
+            p.icon(half.center(), 16.0, icon, if enabled { text } else { text.alpha(0.3) });
+            if enabled && res.clicked() {
+                if i == 0 {
+                    back = true;
+                } else {
+                    forward = true;
+                }
+            }
+        }
     });
     (back, forward)
 }
@@ -22,28 +37,68 @@ pub fn toolbar_title(ctx: &mut Context, id: &'static str, pos: Vec2, text: &str)
 
 pub fn search_capsule(ctx: &mut Context, id: &'static str, area: Rect, text: &mut String, hint: &str) -> bool {
     let mut focused = false;
-    chrome::toolbar_group(ctx, id, area, |ui| {
-        focused = ui.search_field(text, hint).focused;
+    let old = ctx.theme.control_height;
+    ctx.theme.control_height = area.height();
+    region(ctx, id, area, |ui| {
+        ui.in_rect(Id::new((id, "field")), area, |ui| {
+            focused = ui.add(TextEdit::new(text).hint(hint).search().width(area.width())).focused;
+        });
     });
+    ctx.theme.control_height = old;
     focused
 }
 
 pub fn segmented_capsule(ctx: &mut Context, id: &'static str, area: Rect, selected: &mut usize, labels: &[&str]) {
+    let n = labels.len().max(1);
     chrome::toolbar_group(ctx, id, area, |ui| {
-        ui.add(Segmented::new(selected, labels).width(area.width() - 12.0));
+        let dark = ui.ctx.theme.dark;
+        let text = ui.surface.text_color();
+        let w = area.width() / n as f32;
+        for (i, label) in labels.iter().enumerate() {
+            let seg = rect(area.min.x + w * i as f32, area.min.y, w, area.height());
+            let res = ui.interact(Id::new((id, i)), seg, Sense::Click);
+            let on = *selected == i;
+            let layout = ui.layout_text(label, &TextStyle::new(ui.ctx.theme.body_size).weight(if on { Weight::Semibold } else { Weight::Medium }));
+            let mut p = ui.painter();
+            if on {
+                p.fill(seg.shrink(3.0), Corner::Capsule, if dark { Color::white(0.2) } else { Color::white(0.95) });
+            } else if res.hovered {
+                p.fill(seg.shrink(3.0), Corner::Capsule, Color::black(0.05));
+            }
+            p.text_centered(seg, &layout, if on { text } else { text.alpha(0.55) }, 1.0);
+            if res.clicked() {
+                *selected = i;
+            }
+        }
     });
 }
 
 pub fn menu_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: Icon, items: impl FnOnce(&mut Ui) -> bool) {
+    let popup_id = Id::new((id, "popup"));
+    let mut clicked = false;
     chrome::toolbar_group(ctx, id, area, |ui| {
+        let text = ui.surface.text_color();
+        let res = ui.interact(Id::new((id, "button")), area, Sense::Click);
+        let mut p = ui.painter();
+        if res.hovered || res.held {
+            p.fill(area.shrink(3.0), Corner::Capsule, Color::black(if res.held { 0.14 } else { 0.07 }));
+        }
+        p.icon(area.center(), 17.0, icon, text);
+        clicked = res.clicked();
+    });
+    if clicked {
+        let open = ctx.popup_open(popup_id);
+        ctx.set_popup(popup_id, !open);
+    }
+    if ctx.popup_open(popup_id) {
         let mut close = false;
-        let menu = MenuButton::new("").icon(icon).show(ui, |ui| {
+        rust_glass::widgets::popup::popup(ctx, popup_id, area, 240.0, |ui| {
             close = items(ui);
         });
         if close {
-            ui.ctx.set_popup(menu.id, false);
+            ctx.set_popup(popup_id, false);
         }
-    });
+    }
 }
 
 pub enum TabEvent {
