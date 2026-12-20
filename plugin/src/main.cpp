@@ -70,7 +70,7 @@ static std::string           normalizeName(std::string s) {
 
 static void loadDefaultAllowList() {
     g_allowed.clear();
-    std::string list = "quickshell";
+    std::string list = "quickshell,lickintosh-fxd";
     if (const char* e = getenv("LICKINTOSH_BLUR_ALLOW"); e && *e)
         list = e;
     size_t pos = 0;

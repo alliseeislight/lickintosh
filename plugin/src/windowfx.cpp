@@ -232,8 +232,18 @@ class CFxTransformer : public IWindowTransformer {
         rd.damage = CRegion{0, 0, sc<int>(CANVAS.w), sc<int>(CANVAS.h)};
         rd.fbSize = CANVAS.size();
         g_pHyprRenderer->setProjectionType(ctx, RPT_EXPORT);
-        g_pHyprRenderer->draw(ctx, CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
 
+        OUT->bind();
+        OUT->bind();
+        {
+            const GLboolean sc = glIsEnabled(GL_SCISSOR_TEST);
+            glDisable(GL_SCISSOR_TEST);
+            glViewport(0, 0, CANVAS.w, CANVAS.h);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            if (sc)
+                glEnable(GL_SCISSOR_TEST);
+        }
         if (fx.state == EState::RUN && fx.programReady)
             draw(fx, in, CANVAS, SRC, SCALE);
 
