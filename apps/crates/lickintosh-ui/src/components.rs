@@ -11,10 +11,10 @@ pub fn nav_buttons(ctx: &mut Context, id: &'static str, pos: Vec2, can_back: boo
         for (i, (icon, enabled)) in [(Icon::ChevronLeft, can_back), (Icon::ChevronRight, can_forward)].into_iter().enumerate() {
             let half = rect(area.min.x + 46.0 * i as f32, area.min.y, 46.0, area.height());
             let res = ui.interact(Id::new((id, i)), half, Sense::Click);
+            let hover = ui.ctx.animate_bool(Id::new((id, "hover", i)), res.hovered, Tuning::SNAP);
             let mut p = ui.painter();
-            if enabled && (res.hovered || res.held) {
-                let alpha = if res.held { 0.14 } else { 0.07 };
-                p.fill(half.shrink(3.0), Corner::Capsule, Color::black(alpha));
+            if enabled && hover > 0.01 {
+                p.fill(half.shrink(3.0), Corner::Capsule, Color::black(0.07 * hover + if res.held { 0.07 } else { 0.0 }));
             }
             p.icon(half.center(), 16.0, icon, if enabled { text } else { text.alpha(0.3) });
             if enabled && res.clicked() {
@@ -54,21 +54,29 @@ pub fn segmented_capsule(ctx: &mut Context, id: &'static str, area: Rect, select
         let dark = ui.ctx.theme.dark;
         let text = ui.surface.text_color();
         let w = area.width() / n as f32;
+        let thumb_target = vec2(area.min.x + w * *selected as f32, 0.0);
+        let thumb = animate_pos(ui.ctx, Id::new((id, "thumb")), thumb_target, Tuning::PRESS);
+        let thumb_rect = rect(thumb.x, area.min.y, w, area.height()).shrink(3.0);
+        ui.painter().fill(thumb_rect, Corner::Capsule, if dark { Color::white(0.2) } else { Color::white(0.95) });
+        let mut picked = None;
         for (i, label) in labels.iter().enumerate() {
             let seg = rect(area.min.x + w * i as f32, area.min.y, w, area.height());
             let res = ui.interact(Id::new((id, i)), seg, Sense::Click);
             let on = *selected == i;
+            let hover = ui.ctx.animate_bool(Id::new((id, "hover", i)), res.hovered && !on, Tuning::SNAP);
+            let strength = ui.ctx.animate_bool(Id::new((id, "on", i)), on, Tuning::SNAP);
             let layout = ui.layout_text(label, &TextStyle::new(ui.ctx.theme.body_size).weight(if on { Weight::Semibold } else { Weight::Medium }));
             let mut p = ui.painter();
-            if on {
-                p.fill(seg.shrink(3.0), Corner::Capsule, if dark { Color::white(0.2) } else { Color::white(0.95) });
-            } else if res.hovered {
-                p.fill(seg.shrink(3.0), Corner::Capsule, Color::black(0.05));
+            if hover > 0.01 {
+                p.fill(seg.shrink(3.0), Corner::Capsule, Color::black(0.05 * hover));
             }
-            p.text_centered(seg, &layout, if on { text } else { text.alpha(0.55) }, 1.0);
+            p.text_centered(seg, &layout, text.alpha(0.55 + 0.45 * strength), 1.0);
             if res.clicked() {
-                *selected = i;
+                picked = Some(i);
             }
+        }
+        if let Some(i) = picked {
+            *selected = i;
         }
     });
 }
@@ -79,9 +87,10 @@ pub fn menu_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: Icon,
     chrome::toolbar_group(ctx, id, area, |ui| {
         let text = ui.surface.text_color();
         let res = ui.interact(Id::new((id, "button")), area, Sense::Click);
+        let hover = ui.ctx.animate_bool(Id::new((id, "hover")), res.hovered, Tuning::SNAP);
         let mut p = ui.painter();
-        if res.hovered || res.held {
-            p.fill(area.shrink(3.0), Corner::Capsule, Color::black(if res.held { 0.14 } else { 0.07 }));
+        if hover > 0.01 {
+            p.fill(area.shrink(3.0), Corner::Capsule, Color::black(0.07 * hover + if res.held { 0.07 } else { 0.0 }));
         }
         p.icon(area.center(), 17.0, icon, text);
         clicked = res.clicked();
@@ -303,9 +312,14 @@ pub fn info_dialog(ctx: &mut Context, id: &'static str, open: &mut bool, title: 
     });
 }
 
+pub enum SidebarIcon {
+    Builtin(Icon),
+    Texture(crate::thumbs::Tex),
+}
+
 pub enum SidebarItem<'a> {
     Header(&'a str),
-    Row { icon: Icon, label: &'a str, ejectable: bool },
+    Row { icon: SidebarIcon, label: &'a str, ejectable: bool },
 }
 
 #[derive(Default)]
@@ -320,33 +334,52 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
     let w = ui.available_width();
     let old = ui.spacing;
     ui.spacing = 2.0;
-    for (i, item) in items.iter().enumerate() {
+    let mut rects: Vec<Rect> = Vec::with_capacity(items.len());
+    for item in items {
+        match item {
+            SidebarItem::Header(_) => {
+                ui.space(8.0);
+                rects.push(ui.allocate(vec2(w, 22.0)));
+            }
+            SidebarItem::Row { .. } => rects.push(ui.allocate(vec2(w, 36.0))),
+        }
+    }
+    let accent = ui.ctx.theme.accent;
+    let text_color = ui.surface.text_color();
+    let strong = ui.surface.strong_fill_color();
+    let soft = ui.surface.fill_color();
+    let body = ui.ctx.theme.body_size;
+    if let Some(sel) = selected.and_then(|s| rects.get(s).copied()) {
+        let hl_id = Id::new("sidebar-highlight");
+        let y = animate_pos(ui.ctx, hl_id, vec2(sel.min.y, sel.height()), Tuning::PRESS);
+        let hl = rect(sel.min.x, y.x, sel.width(), y.y);
+        ui.painter().fill(hl, Corner::Capsule, strong);
+    }
+    for (i, (item, r)) in items.iter().zip(rects.iter()).enumerate() {
         match item {
             SidebarItem::Header(text) => {
-                ui.space(8.0);
                 let layout = ui.layout_text(text, &TextStyle::new(12.0).weight(Weight::Semibold));
-                let r = ui.allocate(vec2(w, 22.0));
                 ui.painter().text(vec2(r.min.x + 10.0, r.center().y - layout.size.y * 0.5), &layout, hint_color);
             }
             SidebarItem::Row { icon, label, ejectable } => {
-                let r = ui.allocate_response(vec2(w, 36.0), Sense::Press);
-                let eject_rect = rect(r.rect.max.x - 32.0, r.rect.min.y + 6.0, 24.0, 24.0);
+                let res = ui.interact(Id::new(("sidebar-row", i)), *r, Sense::Press);
+                let eject_rect = rect(r.max.x - 32.0, r.min.y + 6.0, 24.0, 24.0);
                 let eject = if *ejectable { Some(ui.interact(Id::new(("eject", i)), eject_rect, Sense::Click)) } else { None };
                 let on = selected == Some(i);
-                let layout = ui.layout_text(label, &TextStyle::new(ui.ctx.theme.body_size).weight(if on { Weight::Semibold } else { Weight::Medium }));
-                let accent = ui.ctx.theme.accent;
-                let text_color = ui.surface.text_color();
-                let strong = ui.surface.strong_fill_color();
-                let soft = ui.surface.fill_color();
-                let pointer_in = ui.ctx.input.pointer.map(|p| r.rect.contains(p)).unwrap_or(false);
+                let hover = ui.ctx.animate_bool(Id::new(("sidebar-hover", i)), res.hovered && !on, Tuning::SNAP);
+                let tint = ui.ctx.animate_bool(Id::new(("sidebar-tint", i)), on, Tuning::SNAP);
+                let layout = ui.layout_text(label, &TextStyle::new(body).weight(if on { Weight::Semibold } else { Weight::Medium }));
+                let pointer_in = ui.ctx.input.pointer.map(|p| r.contains(p)).unwrap_or(false);
+                let icon_color = text_color.lerp(accent, tint);
                 let mut p = ui.painter();
-                if on {
-                    p.fill(r.rect, Corner::Capsule, strong);
-                } else if r.hovered {
-                    p.fill(r.rect, Corner::Capsule, soft);
+                if hover > 0.01 {
+                    p.fill(*r, Corner::Capsule, fade(soft, hover));
                 }
-                p.icon(vec2(r.rect.min.x + 22.0, r.rect.center().y), 17.0, *icon, if on { accent } else { text_color });
-                p.text(vec2(r.rect.min.x + 42.0, r.rect.center().y - layout.size.y * 0.5), &layout, text_color);
+                match icon {
+                    SidebarIcon::Builtin(i) => p.icon(vec2(r.min.x + 22.0, r.center().y), 17.0, *i, icon_color),
+                    SidebarIcon::Texture(t) => p.image(Rect::from_center_size(vec2(r.min.x + 22.0, r.center().y), vec2(18.0, 18.0)), 0.0, t.id, rect(0.0, 0.0, 1.0, 1.0), icon_color),
+                }
+                p.text(vec2(r.min.x + 42.0, r.center().y - layout.size.y * 0.5), &layout, text_color);
                 if let Some(e) = &eject {
                     let c = eject_rect.center();
                     p.icon(vec2(c.x, c.y - 2.0), 11.0, Icon::ChevronUp, hint_color);
@@ -358,7 +391,7 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
                 if pointer_in {
                     out.hovered = Some(i);
                 }
-                if r.clicked && out.eject.is_none() {
+                if res.clicked && out.eject.is_none() {
                     out.clicked = Some(i);
                 }
             }
@@ -366,4 +399,18 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
     }
     ui.spacing = old;
     out
+}
+
+pub fn animate_pos(ctx: &mut Context, id: Id, target: Vec2, tuning: Tuning) -> Vec2 {
+    let seen_id = id.with("seen");
+    let seen: bool = ctx.get(seen_id);
+    if !seen {
+        ctx.set(seen_id, true);
+        ctx.set(id, rust_glass::animation::Spring2d::new(target));
+    }
+    ctx.animate_vec2(id, target, tuning).value()
+}
+
+pub fn fade(color: Color, amount: f32) -> Color {
+    color.alpha(color.a * amount.clamp(0.0, 1.0))
 }

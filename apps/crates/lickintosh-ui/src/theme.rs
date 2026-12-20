@@ -92,4 +92,33 @@ pub fn apply(ctx: &mut Context, dark: bool) {
     ctx.theme.accent = p.accent;
     ctx.theme.glass_tint = 0.35;
     ctx.theme.body_size = 13.0;
+    tune_glass(ctx);
+}
+
+fn tune_glass(ctx: &mut Context) {
+    let Ok(spec) = std::env::var("LICKINTOSH_GLASS") else { return };
+    for pair in spec.split(',') {
+        let Some((key, value)) = pair.split_once('=') else { continue };
+        let Ok(v) = value.trim().parse::<f32>() else { continue };
+        for m in [&mut ctx.theme.regular, &mut ctx.theme.thick, &mut ctx.theme.clear] {
+            match key.trim() {
+                "refraction" => m.refraction = v,
+                "depth" => m.depth = v,
+                "dispersion" => m.dispersion = v,
+                "blur" => m.blur = v,
+                "saturation" => m.saturation = v,
+                "rim" => m.rim = v,
+                "rim_width" => m.rim_width = v,
+                "dark_edge" => m.dark_edge = v,
+                "inner_glow" => m.inner_glow = v,
+                "shadow" => m.shadow = v,
+                "shadow_radius" => m.shadow_radius = v,
+                "liquidity" => m.liquidity = v,
+                _ => {}
+            }
+        }
+        if key.trim() == "tint" {
+            ctx.theme.glass_tint = v;
+        }
+    }
 }

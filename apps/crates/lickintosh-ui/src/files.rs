@@ -69,10 +69,16 @@ pub fn draw_glyph(p: &mut Painter, center: Vec2, size: f32, kind: FileKind, pal:
     }
 }
 
-pub fn draw_thumb(p: &mut Painter, center: Vec2, boxed: f32, tex: Tex) {
+pub fn draw_thumb(p: &mut Painter, center: Vec2, boxed: f32, tex: Tex, alpha: f32) {
     let scale = boxed / tex.width.max(tex.height) as f32;
     let size = vec2(tex.width as f32 * scale, tex.height as f32 * scale);
     let r = Rect::from_center_size(center, size);
-    p.image(r, Corner::Radius(5.0), tex.id, rect(0.0, 0.0, 1.0, 1.0), Color::WHITE);
-    p.stroke(r, Corner::Radius(5.0), 0.5, Color::black(0.15));
+    p.image(r, Corner::Radius(5.0), tex.id, rect(0.0, 0.0, 1.0, 1.0), Color::WHITE.alpha(alpha));
+    p.stroke(r, Corner::Radius(5.0), 0.5, Color::black(0.15 * alpha));
+}
+
+pub fn draw_texture(p: &mut Painter, center: Vec2, size: f32, tex: Tex) {
+    let scale = size / tex.width.max(tex.height) as f32;
+    let r = Rect::from_center_size(center, vec2(tex.width as f32 * scale, tex.height as f32 * scale));
+    p.image(r, 0.0, tex.id, rect(0.0, 0.0, 1.0, 1.0), Color::WHITE);
 }

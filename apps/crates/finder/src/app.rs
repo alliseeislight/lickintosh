@@ -1,7 +1,9 @@
 use crate::fs::{self, Entry, Kind, Place};
 use lickintosh_ui::chrome::{self, INSET, TOOLBAR_HEIGHT};
-use lickintosh_ui::components::{self, HeaderColumn, PromptLabels, PromptResult, SidebarItem, TabEvent, TextPrompt};
-use lickintosh_ui::files::{draw_glyph, draw_thumb};
+use lickintosh_ui::components::{self, HeaderColumn, PromptLabels, PromptResult, SidebarIcon, SidebarItem, TabEvent, TextPrompt};
+use lickintosh_ui::files::{draw_glyph, draw_texture, draw_thumb};
+use lickintosh_ui::icons::{IconTheme, mime_icon_names};
+use lickintosh_ui::thumbs::Tex;
 use lickintosh_ui::format::truncate;
 use lickintosh_ui::thumbs::Thumbs;
 use lickintosh_ui::theme::{self, Palette};
@@ -161,6 +163,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    icons: Option<IconTheme>,
     i18n: Rc<I18n>,
     watcher: Option<ThemeWatcher>,
     dark: bool,
@@ -208,6 +211,12 @@ pub struct Finder {
 
 
 
+fn entry_icon(icons: Option<&mut IconTheme>, ctx: &mut Context, e: &Entry, places: &[Place], size: f32) -> Option<Tex> {
+    let theme = icons?;
+    let names = if e.is_dir { fs::folder_icon_names(&e.path, places) } else { mime_icon_names(&e.name, false) };
+    theme.get(ctx, &names, size)
+}
+
 impl Finder {
     pub fn with_options(start: Option<PathBuf>, view: usize) -> Self {
         let mut f = Self::new();
@@ -223,6 +232,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            icons: None,
             i18n: Rc::new(i18n),
             watcher: None,
             dark: false,
@@ -929,12 +939,15 @@ impl Finder {
         let hover_prev = self.drop_hover;
         let open_with = &self.open_with.1;
         self.drop_hover = None;
-        let bottom = 12.0 + self.bars_height();
+        let bars = self.bars_height();
+        let bottom = 12.0;
         let tab_h = self.tab_height();
         let dragging = self.drag.clone();
         let entries = &self.entries;
         let selected = &self.selected;
         let mut thumbs = self.thumbs.as_mut();
+        let mut icons = self.icons.as_mut();
+        let places = &self.places;
         let message = if let Some(e) = &self.error {
             Some(e.clone())
         } else if entries.is_empty() {
@@ -949,7 +962,8 @@ impl Finder {
         let cols = (((width + gap) / (CELL.x + gap)) as usize).max(1);
         let base_top = TOOLBAR_HEIGHT + 2.0 * INSET + tab_h;
         let top = if view == 0 { base_top } else { base_top + HEADER_HEIGHT };
-        let page_rect = f.content.shrink2(vec2(INSET, 0.0));
+        let mut page_rect = f.content.shrink2(vec2(INSET, 0.0));
+        page_rect.max.y -= bars;
         region(ctx, "page", page_rect, |ui| {
             let bg = ui.interact(Id::new("page-bg"), page_rect, Sense::Click);
             if bg.clicked() {
@@ -1041,24 +1055,34 @@ impl Finder {
                                 let layout = ui.layout_text(&name, &TextStyle::new(12.0).wrap(CELL.x - 12.0));
                                 let res = ui.allocate_response(CELL, Sense::Drag);
                                 let is_sel = selected.contains(&e.path);
+                                let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                                let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
+                                let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
+                                let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
+                                let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 64.0) } else { None };
                                 let mut p = ui.painter();
                                 let body = res.rect.shrink(2.0);
+                                let icon_center = vec2(res.rect.center().x, res.rect.min.y + 46.0);
+                                let label = Rect { min: vec2(res.rect.min.x + 6.0, res.rect.min.y + 78.0), max: vec2(res.rect.max.x - 6.0, res.rect.max.y - 2.0) };
                                 if Some(idx) == hover_prev {
                                     p.fill(body, Corner::Radius(12.0), pal.accent.alpha(0.3));
                                     p.stroke(body, Corner::Radius(12.0), 2.0, pal.accent);
-                                } else if is_sel {
-                                    p.fill(body, Corner::Radius(12.0), pal.selection);
-                                } else if res.hovered {
-                                    p.fill(body, Corner::Radius(12.0), Color::black(0.05));
                                 }
-                                let icon_center = vec2(res.rect.center().x, res.rect.min.y + 46.0);
-                                let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
-                                match tex {
-                                    Some(t) => draw_thumb(&mut p, icon_center, 64.0, t),
-                                    None => draw_glyph(&mut p, icon_center, 56.0, e.kind, pal),
+                                if hov_a > 0.01 {
+                                    p.fill(Rect::from_center_size(icon_center, vec2(76.0, 76.0)), Corner::Radius(12.0), Color::black(0.05 * hov_a));
                                 }
-                                let label = Rect { min: vec2(res.rect.min.x + 6.0, res.rect.min.y + 78.0), max: vec2(res.rect.max.x - 6.0, res.rect.max.y - 2.0) };
-                                p.text_centered(label, &layout, pal.text(), 1.0);
+                                if sel_a > 0.01 {
+                                    p.fill(Rect::from_center_size(icon_center, vec2(76.0, 76.0)), Corner::Radius(12.0), components::fade(Color::black(0.12), sel_a));
+                                    let pill = Rect::from_center_size(label.center(), layout.size + vec2(12.0, 4.0));
+                                    p.fill(pill, Corner::Radius(8.0), components::fade(pal.accent, sel_a));
+                                }
+                                match (tex, glyph) {
+                                    (Some(t), _) => draw_thumb(&mut p, icon_center, 64.0, t, thumb_a),
+                                    (None, Some(g)) => draw_texture(&mut p, icon_center, 64.0, g),
+                                    _ => draw_glyph(&mut p, icon_center, 56.0, e.kind, pal),
+                                }
+                                let label_color = pal.text().lerp(Color::white(1.0), sel_a);
+                                p.text_centered(label, &layout, label_color, 1.0);
                                 handle(ui, &res, idx, e, &mut events);
                             }
                         });
@@ -1079,22 +1103,30 @@ impl Finder {
                         let kind_l = ui.layout_text(tr.tr(fs::kind_label(e.kind)), &TextStyle::new(12.0));
                         let res = ui.allocate_response(vec2(w, ROW_HEIGHT), Sense::Drag);
                         let is_sel = selected.contains(&e.path);
+                        let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                        let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
+                        let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
+                        let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
+                        let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 22.0) } else { None };
                         let mut p = ui.painter();
                         let body = res.rect.shrink2(vec2(0.0, 1.0));
+                        if i % 2 == 1 {
+                            p.fill(body, Corner::Radius(8.0), Color::black(0.025));
+                        }
+                        if hov_a > 0.01 {
+                            p.fill(body, Corner::Radius(8.0), Color::black(0.05 * hov_a));
+                        }
+                        if sel_a > 0.01 {
+                            p.fill(body, Corner::Radius(8.0), components::fade(pal.selection, sel_a));
+                        }
                         if Some(idx) == hover_prev {
                             p.fill(body, Corner::Radius(8.0), pal.accent.alpha(0.3));
                             p.stroke(body, Corner::Radius(8.0), 2.0, pal.accent);
-                        } else if is_sel {
-                            p.fill(body, Corner::Radius(8.0), pal.selection);
-                        } else if res.hovered {
-                            p.fill(body, Corner::Radius(8.0), Color::black(0.05));
-                        } else if i % 2 == 1 {
-                            p.fill(body, Corner::Radius(8.0), Color::black(0.025));
                         }
-                        let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
-                        match tex {
-                            Some(t) => draw_thumb(&mut p, vec2(res.rect.min.x + 20.0, res.rect.center().y), 22.0, t),
-                            None => draw_glyph(&mut p, vec2(res.rect.min.x + 20.0, res.rect.center().y), 18.0, e.kind, pal),
+                        match (tex, glyph) {
+                            (Some(t), _) => draw_thumb(&mut p, vec2(res.rect.min.x + 20.0, res.rect.center().y), 22.0, t, thumb_a),
+                            (None, Some(g)) => draw_texture(&mut p, vec2(res.rect.min.x + 20.0, res.rect.center().y), 22.0, g),
+                            _ => draw_glyph(&mut p, vec2(res.rect.min.x + 20.0, res.rect.center().y), 18.0, e.kind, pal),
                         }
                         let text_color = pal.text();
                         p.text(vec2(res.rect.min.x + 38.0, res.rect.center().y - name_l.size.y * 0.5), &name_l, text_color);
@@ -1226,18 +1258,23 @@ impl Finder {
         let mut picked: Option<(usize, usize, bool)> = None;
         let columns = &self.columns;
         let mut thumbs = self.thumbs.as_mut();
-        region(ctx, "columns", f.content, |ui| {
+        let mut icons = self.icons.as_mut();
+        let places = &self.places;
+        let col_h = f.screen.height() - bars;
+        let col_area = Rect { min: f.content.min, max: vec2(f.content.max.x, f.content.max.y - bars) };
+        region(ctx, "columns", col_area, |ui| {
             for (ci, col) in columns.iter().enumerate() {
                 let x = f.content.min.x - shift + ci as f32 * col_w;
-                let area = rect(x, 0.0, col_w, f.screen.height());
+                let area = rect(x, 0.0, col_w, col_h);
                 ui.in_rect(Id::new(("col", ci)), area, |ui| {
-                    ScrollArea::new().id("col-scroll").insets(top, 10.0 + bars).show_rows(ui, 28.0, col.entries.len(), |ui, range| {
+                    ScrollArea::new().id("col-scroll").insets(top, 10.0).show_rows(ui, 28.0, col.entries.len(), |ui, range| {
                         ui.spacing = 0.0;
                         for i in range {
                             let e = &col.entries[i];
                             let name = truncate(&e.name, 24);
                             let layout = ui.layout_text(&name, &TextStyle::new(13.0));
                             let res = ui.allocate_response(vec2(col_w - 12.0, 28.0), Sense::Click);
+                            let glyph = entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 20.0);
                             let selected = col.sel == Some(i);
                             let hot = selected && ci == active;
                             let mut p = ui.painter();
@@ -1249,7 +1286,10 @@ impl Finder {
                             } else if res.hovered {
                                 p.fill(body, Corner::Radius(8.0), Color::black(0.04));
                             }
-                            draw_glyph(&mut p, vec2(body.min.x + 16.0, res.rect.center().y), 18.0, e.kind, pal);
+                            match glyph {
+                                Some(g) => draw_texture(&mut p, vec2(body.min.x + 16.0, res.rect.center().y), 20.0, g),
+                                None => draw_glyph(&mut p, vec2(body.min.x + 16.0, res.rect.center().y), 18.0, e.kind, pal),
+                            }
                             let color = if hot { Color::white(1.0) } else { pal.text() };
                             p.text(vec2(body.min.x + 32.0, res.rect.center().y - layout.size.y * 0.5), &layout, color);
                             if e.is_dir {
@@ -1263,7 +1303,7 @@ impl Finder {
                         }
                     });
                 });
-                ui.painter().line(vec2(x + col_w, 0.0), vec2(x + col_w, f.screen.height()), 1.0, Color::black(0.08));
+                ui.painter().line(vec2(x + col_w, 0.0), vec2(x + col_w, col_h), 1.0, Color::black(0.08));
             }
             if let Some(e) = &preview_entry {
                 let x = f.content.min.x - shift + n as f32 * col_w;
@@ -1272,11 +1312,13 @@ impl Finder {
                 let name_l = ui.layout_text(&truncate(&e.name, 26), &TextStyle::new(14.0).weight(Weight::Semibold));
                 let meta_l = ui.layout_text(&format!("{} · {}", tr.tr(fs::kind_label(e.kind)), fs::format_size(e.size, tr.tr("o"))), &TextStyle::new(12.0));
                 let date_l = ui.layout_text(&fs::format_date(e.modified), &TextStyle::new(12.0));
+                let big = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 120.0) } else { None };
                 let mut p = ui.painter();
                 let c = vec2(cx, top + 90.0);
-                match tex {
-                    Some(t) => draw_thumb(&mut p, c, 150.0, t),
-                    None => draw_glyph(&mut p, c, 110.0, e.kind, pal),
+                match (tex, big) {
+                    (Some(t), _) => draw_thumb(&mut p, c, 150.0, t, 1.0),
+                    (None, Some(g)) => draw_texture(&mut p, c, 120.0, g),
+                    _ => draw_glyph(&mut p, c, 110.0, e.kind, pal),
                 }
                 p.text_centered(rect(x, top + 180.0, col_w, 24.0), &name_l, pal.text(), 1.0);
                 p.text_centered(rect(x, top + 206.0, col_w, 20.0), &meta_l, pal.text_secondary, 1.0);
@@ -1324,9 +1366,12 @@ impl Finder {
         let mut opened = None;
         let entries = &self.entries;
         let mut thumbs = self.thumbs.as_mut();
+        let mut icons = self.icons.as_mut();
+        let places = &self.places;
         region(ctx, "gallery", f.content, |ui| {
             let name_l = ui.layout_text(&truncate(&entry.name, 60), &TextStyle::new(14.0).weight(Weight::Semibold));
             let meta_l = ui.layout_text(&meta, &TextStyle::new(12.0));
+            let big = if preview.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, &entry, places, 200.0) } else { None };
             {
                 let mut p = ui.painter();
                 match preview {
@@ -1335,7 +1380,10 @@ impl Finder {
                         let r = Rect::from_center_size(area.center(), vec2(tex.width as f32 * scale, tex.height as f32 * scale));
                         p.image(r, Corner::Radius(10.0), tex.id, rect(0.0, 0.0, 1.0, 1.0), Color::WHITE);
                     }
-                    None => draw_glyph(&mut p, area.center(), 180.0, entry.kind, pal),
+                    None => match big {
+                        Some(g) => draw_texture(&mut p, area.center(), 190.0, g),
+                        None => draw_glyph(&mut p, area.center(), 180.0, entry.kind, pal),
+                    },
                 }
                 p.text_centered(rect(area.min.x, area.max.y + 2.0, area.width(), 22.0), &name_l, pal.text(), 1.0);
                 p.text_centered(rect(area.min.x, area.max.y + 22.0, area.width(), 18.0), &meta_l, pal.text_secondary, 1.0);
@@ -1347,6 +1395,7 @@ impl Finder {
                 let r = rect(x0 + k as f32 * cell, strip_y + 12.0, cell - 6.0, 78.0);
                 let res = ui.interact(Id::new(("gal", k)), r, Sense::Click);
                 let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                let small = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 60.0) } else { None };
                 let mut p = ui.painter();
                 if idx == cur {
                     p.fill(r.expand(3.0), Corner::Radius(12.0), pal.selection);
@@ -1354,9 +1403,10 @@ impl Finder {
                 } else if res.hovered {
                     p.fill(r.expand(3.0), Corner::Radius(12.0), Color::black(0.05));
                 }
-                match tex {
-                    Some(t) => draw_thumb(&mut p, r.center(), 68.0, t),
-                    None => draw_glyph(&mut p, r.center(), 52.0, e.kind, pal),
+                match (tex, small) {
+                    (Some(t), _) => draw_thumb(&mut p, r.center(), 68.0, t, 1.0),
+                    (None, Some(g)) => draw_texture(&mut p, r.center(), 64.0, g),
+                    _ => draw_glyph(&mut p, r.center(), 52.0, e.kind, pal),
                 }
                 if res.double_clicked {
                     opened = Some(idx);
@@ -1527,14 +1577,22 @@ impl Finder {
         map.push(None);
         for (i, p) in self.places.iter().enumerate().filter(|(_, p)| !p.ejectable) {
             let label = if p.translate { tr.tr(&p.label) } else { p.label.as_str() };
-            items.push(SidebarItem::Row { icon: p.icon, label, ejectable: false });
+            let icon = match self.icons.as_mut().and_then(|t| t.symbolic(ctx, p.symbolic, 18.0)) {
+                Some(t) => SidebarIcon::Texture(t),
+                None => SidebarIcon::Builtin(p.icon),
+            };
+            items.push(SidebarItem::Row { icon, label, ejectable: false });
             map.push(Some(i));
         }
         if self.places.iter().any(|p| p.ejectable) {
             items.push(SidebarItem::Header(tr.tr("Emplacements")));
             map.push(None);
             for (i, p) in self.places.iter().enumerate().filter(|(_, p)| p.ejectable) {
-                items.push(SidebarItem::Row { icon: p.icon, label: p.label.as_str(), ejectable: true });
+                let icon = match self.icons.as_mut().and_then(|t| t.symbolic(ctx, p.symbolic, 18.0)) {
+                    Some(t) => SidebarIcon::Texture(t),
+                    None => SidebarIcon::Builtin(p.icon),
+                };
+                items.push(SidebarItem::Row { icon, label: p.label.as_str(), ejectable: true });
                 map.push(Some(i));
             }
         }
@@ -1647,6 +1705,7 @@ impl App for Finder {
         self.thumbs = Some(Thumbs::new(ctx.waker()));
         let watcher = ThemeWatcher::start(ctx.waker());
         self.dark = watcher.dark();
+        self.icons = IconTheme::load(self.dark);
         theme::apply(ctx, self.dark);
         self.watcher = Some(watcher);
     }
@@ -1675,6 +1734,10 @@ impl App for Finder {
             if d != self.dark {
                 self.dark = d;
                 theme::apply(ctx, d);
+                if let Some(t) = self.icons.as_mut() {
+                    t.clear(ctx);
+                }
+                self.icons = IconTheme::load(d);
             }
         }
         let pal = palette(self.dark);

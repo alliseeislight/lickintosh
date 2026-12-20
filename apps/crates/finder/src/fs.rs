@@ -19,6 +19,7 @@ pub struct Place {
     pub label: String,
     pub translate: bool,
     pub ejectable: bool,
+    pub symbolic: &'static [&'static str],
     pub path: PathBuf,
     pub icon: Icon,
 }
@@ -77,15 +78,15 @@ pub fn trash_files_dir() -> PathBuf {
 
 pub fn places() -> Vec<Place> {
     vec![
-        Place { label: "Dossier personnel".to_string(), translate: true, ejectable: false, path: home(), icon: Icon::Home },
-        Place { label: "Bureau".to_string(), translate: true, ejectable: false, path: user_dir("XDG_DESKTOP_DIR", "Desktop"), icon: Icon::Window },
-        Place { label: "Documents".to_string(), translate: true, ejectable: false, path: user_dir("XDG_DOCUMENTS_DIR", "Documents"), icon: Icon::Folder },
-        Place { label: "Téléchargements".to_string(), translate: true, ejectable: false, path: user_dir("XDG_DOWNLOAD_DIR", "Downloads"), icon: Icon::Download },
-        Place { label: "Images".to_string(), translate: true, ejectable: false, path: user_dir("XDG_PICTURES_DIR", "Pictures"), icon: Icon::Photo },
-        Place { label: "Musique".to_string(), translate: true, ejectable: false, path: user_dir("XDG_MUSIC_DIR", "Music"), icon: Icon::Music },
-        Place { label: "Vidéos".to_string(), translate: true, ejectable: false, path: user_dir("XDG_VIDEOS_DIR", "Videos"), icon: Icon::Play },
-        Place { label: "Récents".to_string(), translate: true, ejectable: false, path: PathBuf::from(RECENT), icon: Icon::Calendar },
-        Place { label: "Corbeille".to_string(), translate: true, ejectable: false, path: trash_files_dir(), icon: Icon::Trash },
+        Place { label: "Dossier personnel".to_string(), translate: true, ejectable: false, symbolic: &["user-home"], path: home(), icon: Icon::Home },
+        Place { label: "Bureau".to_string(), translate: true, ejectable: false, symbolic: &["user-desktop", "folder-desktop"], path: user_dir("XDG_DESKTOP_DIR", "Desktop"), icon: Icon::Window },
+        Place { label: "Documents".to_string(), translate: true, ejectable: false, symbolic: &["folder-documents"], path: user_dir("XDG_DOCUMENTS_DIR", "Documents"), icon: Icon::Folder },
+        Place { label: "Téléchargements".to_string(), translate: true, ejectable: false, symbolic: &["folder-download", "folder-downloads"], path: user_dir("XDG_DOWNLOAD_DIR", "Downloads"), icon: Icon::Download },
+        Place { label: "Images".to_string(), translate: true, ejectable: false, symbolic: &["folder-pictures", "folder-images"], path: user_dir("XDG_PICTURES_DIR", "Pictures"), icon: Icon::Photo },
+        Place { label: "Musique".to_string(), translate: true, ejectable: false, symbolic: &["folder-music"], path: user_dir("XDG_MUSIC_DIR", "Music"), icon: Icon::Music },
+        Place { label: "Vidéos".to_string(), translate: true, ejectable: false, symbolic: &["folder-videos"], path: user_dir("XDG_VIDEOS_DIR", "Videos"), icon: Icon::Play },
+        Place { label: "Récents".to_string(), translate: true, ejectable: false, symbolic: &["document-open-recent", "folder-open-recent"], path: PathBuf::from(RECENT), icon: Icon::Calendar },
+        Place { label: "Corbeille".to_string(), translate: true, ejectable: false, symbolic: &["user-trash"], path: trash_files_dir(), icon: Icon::Trash },
     ]
 }
 
@@ -99,7 +100,7 @@ pub fn volumes() -> Vec<Place> {
             let path = PathBuf::from(&mount);
             let label = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| mount.clone());
             if !out.iter().any(|p| p.path == path) {
-                out.push(Place { label, translate: false, ejectable: true, path, icon: Icon::Layers });
+                out.push(Place { label, translate: false, ejectable: true, symbolic: &["drive-removable-media", "drive-harddisk"], path, icon: Icon::Layers });
             }
         }
     }
@@ -428,4 +429,20 @@ mod tests {
         std::fs::write(dir.join("b"), "123").unwrap();
         assert_eq!(dir_size(&dir, 100).0, 8);
     }
+}
+
+pub fn folder_icon_names(path: &Path, places: &[Place]) -> Vec<&'static str> {
+    if let Some(p) = places.iter().find(|p| !p.ejectable && p.path == path) {
+        return match p.label.as_str() {
+            "Dossier personnel" => vec!["user-home", "folder"],
+            "Bureau" => vec!["folder-desktop", "folder"],
+            "Documents" => vec!["folder-documents", "folder"],
+            "Téléchargements" => vec!["folder-download", "folder-downloads", "folder"],
+            "Images" => vec!["folder-pictures", "folder"],
+            "Musique" => vec!["folder-music", "folder"],
+            "Vidéos" => vec!["folder-videos", "folder"],
+            _ => vec!["folder"],
+        };
+    }
+    vec!["folder"]
 }
