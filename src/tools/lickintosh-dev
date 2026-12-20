@@ -6,6 +6,8 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
 STABLE="$CONF/lickintosh"
 DEV="$CONF/lickintosh-dev"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh"
+DEVROOT="$DATA/dev"
+DEVREPO="$DEVROOT/repo"
 MANAGED="shell.qml settings.qml installer.qml components services ui tools assets"
 
 repo="${LICKINTOSH_REPO:-}"
@@ -19,6 +21,7 @@ usage:
   lickintosh-dev install branch NOM
   lickintosh-dev install pr NUMERO
   lickintosh-dev install local
+  lickintosh-dev plugin
   lickintosh-dev start
   lickintosh-dev stable
   lickintosh-dev status
@@ -51,13 +54,34 @@ deploy() {
     echo "installe dans $DEV : $2"
 }
 
+set_source_repo() {
+    mkdir -p "$DEVROOT"
+    printf '%s\n' "$1" > "$DEVROOT/repo-path"
+}
+
 deploy_sha() {
     work="$(mktemp -d)" || fail "mktemp a echoue"
-    git -C "$repo" archive "$1" src | tar -x -C "$work" || { rm -rf "$work"; fail "extraction de $1 impossible"; }
-    deploy "$work/src" "$2 @ $(git -C "$repo" rev-parse --short "$1")"
-    rc=$?
-    rm -rf "$work"
-    return $rc
+    git -C "$repo" archive "$1" | tar -x -C "$work" || { rm -rf "$work"; fail "extraction de $1 impossible"; }
+    mkdir -p "$DEVROOT"
+    rm -rf "$DEVREPO.old"
+    [ -e "$DEVREPO" ] && mv "$DEVREPO" "$DEVREPO.old"
+    mv "$work" "$DEVREPO" || fail "impossible d'installer $DEVREPO"
+    rm -rf "$DEVREPO.old"
+    set_source_repo "$DEVREPO"
+    deploy "$DEVREPO/src" "$2 @ $(git -C "$repo" rev-parse --short "$1")"
+}
+
+base_repo() {
+    if [ -f "$DATA/repo" ]; then
+        cat "$DATA/repo"
+    else
+        printf '%s\n' "$repo"
+    fi
+}
+
+plugin_rebuild() {
+    [ -f "$1/plugin/CMakeLists.txt" ] || fail "plugin/ introuvable dans $1"
+    LICKINTOSH_REPO="$1" sh "$STABLE/tools/lickintosh-plugin" rebuild --no-restart
 }
 
 stop_all() {
@@ -97,21 +121,38 @@ case "$1" in
             local)
                 need_repo
                 [ -f "$repo/src/shell.qml" ] || fail "$repo/src/shell.qml introuvable"
+                set_source_repo "$repo"
                 deploy "$repo/src" "local ($repo)"
                 ;;
             *) usage ;;
         esac
         ;;
+    plugin)
+        [ -f "$DEVROOT/repo-path" ] || fail "aucune version de test installee"
+        plugin_rebuild "$(cat "$DEVROOT/repo-path")" || fail "compilation du plugin echouee"
+        : > "$DEVROOT/plugin-built"
+        echo "plugin de la source de test compile et installe"
+        ;;
     start)
         [ -f "$DEV/shell.qml" ] || fail "aucune version de test installee"
-        grep -q LICKINTOSH_NAME "$DEV/tools/lickintosh-start" || fail "cette source est trop ancienne pour le mode developpeur (lickintosh-start sans LICKINTOSH_NAME)"
+        [ -f "$STABLE/tools/lickintosh-start" ] || fail "lanceur de la version de base introuvable"
         stop_all
-        launch lickintosh-dev "$DEV"
-        echo "version de test lancee"
+        launch lickintosh-dev "$STABLE"
+        sleep 3
+        if pgrep -f 'qs -c lickintosh-dev' >/dev/null 2>&1; then
+            echo "version de test lancee"
+        else
+            echo "la version de test ne tourne pas, derniere lignes de shell-dev.log :" >&2
+            tail -n 15 "${XDG_STATE_HOME:-$HOME/.local/state}/lickintosh/shell-dev.log" >&2 2>/dev/null
+            exit 1
+        fi
         ;;
     stable)
         [ -f "$STABLE/shell.qml" ] || fail "version de base introuvable : $STABLE"
         stop_all
+        if [ -f "$DEVROOT/plugin-built" ]; then
+            plugin_rebuild "$(base_repo)" && rm -f "$DEVROOT/plugin-built"
+        fi
         launch lickintosh "$STABLE"
         echo "version de base lancee"
         ;;

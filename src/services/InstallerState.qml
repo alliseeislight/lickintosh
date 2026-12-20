@@ -63,10 +63,13 @@ Singleton {
         if (devMode !== "local") args.push(devValue)
         runMain("dev", args)
     }
-    function devStart() { detached("sh " + q(devTool) + " start") }
-    function devStable() { detached("sh " + q(devTool) + " stable") }
+    function devCtl(kind, action) { runMain(kind, ["env", "LICKINTOSH_REPO=" + repoDir, "sh", devTool, action]) }
+    function devStart() { devCtl("devstart", "start") }
+    function devStable() { devCtl("devstable", "stable") }
+    function devPlugin() { devCtl("devplugin", "plugin") }
 
     function openShellLog() { openPath(stateDir + "/shell.log") }
+    function openDevLog() { openPath(stateDir + "/shell-dev.log") }
 
     function setChannel(b) {
         root.chosenChannel = b
@@ -315,7 +318,12 @@ Singleton {
                 if (k === "install" || k === "update") root.runPlan()
                 if (k === "update") root.readBranch()
                 if (k === "update" && code === 0 && root.optLaunch) root.restartShell()
-                if (k === "dev" && code === 0) root.devStart()
+            }
+            if (k.indexOf("dev") === 0) {
+                root.onLine(code === 0 ? I18n.tr("✓ Terminé") : I18n.tr("! Terminé avec le code %1").replace("%1", code))
+                root.notice = code === 0 ? I18n.tr("Terminé.") : I18n.tr("Une erreur est survenue : voir la sortie ci-dessous.")
+                if (k === "dev" && code === 0) Qt.callLater(root.devStart)
+                root.readDevInfo()
             }
         }
     }

@@ -971,5 +971,10 @@
  "Lancer": "Launch",
  "Revenir à la version de base": "Back to the base version",
  "Arrête la version de test et relance le shell installé normalement": "Stops the test version and restarts the normally installed shell",
- "Revenir": "Back"
+ "Revenir": "Back",
+ "Récupère le dépôt complet de la branche ou de la pull request, installe son shell à côté de la version de base (dossier lickintosh-dev) puis le lance. Ton clone, ta version de base et ta configuration Hyprland ne sont pas modifiés.": "Fetches the complete repository of the branch or pull request, installs its shell next to the base version (lickintosh-dev folder) then launches it. Your clone, your base version and your Hyprland configuration are not modified.",
+ "Compiler le plugin de cette source": "Build this source's plugin",
+ "Pour une source qui modifie le plugin Hyprland. Le plugin de base est recompilé au retour à la version de base.": "For a source that changes the Hyprland plugin. The base plugin is rebuilt when going back to the base version.",
+ "Compiler": "Build",
+ "Journal de la version de test": "Test version log"
 }
