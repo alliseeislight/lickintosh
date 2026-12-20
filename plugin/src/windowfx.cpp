@@ -229,7 +229,7 @@ class CFxTransformer : public IWindowTransformer {
         auto                         state = ctx.saveDrawState();
         auto&                        rd    = ctx.m_data;
         g_pHyprRenderer->bindFB(ctx, OUT);
-        rd.damage = CRegion{0, 0, sc<int>(CANVAS.w), sc<int>(CANVAS.h)};
+        rd.damage = CRegion{0.0, 0.0, std::floor(CANVAS.w), std::floor(CANVAS.h)};
         rd.fbSize = CANVAS.size();
         g_pHyprRenderer->setProjectionType(ctx, RPT_EXPORT);
 
