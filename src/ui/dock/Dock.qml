@@ -24,6 +24,8 @@ Scope {
 
     property bool pinned:         !ShellConfig.options.dockAppearance.hoverToReveal
     property var  clientList:     []
+    property var  _icons:         []
+    property var  dockWindow:     null
     property string _clientsSignature: ""
     property bool fullscreenActive: false
     property var  cycleIndex:     ({})
@@ -83,6 +85,35 @@ Scope {
         _stateSave.command = ["sh", "-c",
             "mkdir -p " + dockRoot._stateDir + " && printf '%s' '" + escaped + "' > " + dockRoot._statePath]
         _stateSave.running = true
+    }
+
+    function iconRectFor(appId) {
+        var id = (appId || "").toLowerCase()
+        var win = dockRoot.dockWindow
+        if (id === "" || !win)
+            return null
+        var best = null
+        for (var i = 0; i < dockRoot._icons.length; i++) {
+            var ic = dockRoot._icons[i]
+            var k = ((ic.groupKey || "") + "").toLowerCase()
+            var c = ((ic.appCmd || "") + "").toLowerCase()
+            var hit = (k !== "" && (k === id || k.indexOf(id) !== -1 || id.indexOf(k) !== -1))
+                   || (c !== "" && (c === id || c.indexOf(id) !== -1 || id.indexOf(c) !== -1))
+            if (hit) { best = ic; break }
+        }
+        if (!best) return null
+        var p = best.mapToItem(null, 0, 0)
+        return { x: p.x, y: p.y + win.screen.height - win.height, w: best.width, h: best.height, output: win.screen.name }
+    }
+
+    function dockFallbackRect() {
+        var win = dockRoot.dockWindow
+        if (!win) return null
+        return { x: win.screen.width / 2 - 24, y: win.screen.height - dockRoot.dockHeight, w: 48, h: 48, output: win.screen.name }
+    }
+
+    Component.onCompleted: {
+        WindowFx.rectProvider = function(appId) { return dockRoot.iconRectFor(appId) || dockRoot.dockFallbackRect() }
     }
 
     function resolveIcon(appId) {
@@ -639,6 +670,7 @@ Scope {
         sourceComponent: Component {
             PanelWindow {
                 id: dockWin
+                Component.onCompleted: dockRoot.dockWindow = dockWin
 
                 screen: {
                     var focused = Hyprland.focusedMonitor
@@ -1416,6 +1448,12 @@ Scope {
 
     component DockIcon: Item {
         id: iconItem
+
+        Component.onCompleted: dockRoot._icons.push(iconItem)
+        Component.onDestruction: {
+            var i = dockRoot._icons.indexOf(iconItem)
+            if (i >= 0) dockRoot._icons.splice(i, 1)
+        }
 
         property string appName:       ""
         property string appCmd:        ""
