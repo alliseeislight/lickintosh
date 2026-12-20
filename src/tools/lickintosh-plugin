@@ -113,6 +113,9 @@ rebuild() {
         # Nouveau fichier puis renommage : ecraser en place un .so charge fait planter Hyprland.
         cp -f "$BUILD/plugin/lickintosh_blur.so" "$SO.new" && mv -f "$SO.new" "$SO" || exit 1
         echo "plugin installe : $SO"
+        if [ -f "$BUILD/plugin/lickintosh-fxd" ]; then
+            mkdir -p "$DATA/bin" && cp -f "$BUILD/plugin/lickintosh-fxd" "$DATA/bin/lickintosh-fxd.new" && mv -f "$DATA/bin/lickintosh-fxd.new" "$DATA/bin/lickintosh-fxd"
+        fi
     fi
 
     if [ "$qml" -eq 1 ]; then

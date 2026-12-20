@@ -38,6 +38,13 @@ target_compile_options(lickintosh_blur PRIVATE -Wall -Wextra -Wno-unused-paramet
 target_link_libraries(lickintosh_blur PRIVATE PkgConfig::deps PkgConfig::lua)
 set_target_properties(lickintosh_blur PROPERTIES PREFIX "" OUTPUT_NAME "lickintosh_blur")
 
+# --- aide du shell pour lickintosh_window_fx_v1 ---
+add_executable(lickintosh-fxd client/fxd.c ${GEN}/lickintosh-window-fx-v1.c)
+add_dependencies(lickintosh-fxd lickintosh_blur_proto)
+target_include_directories(lickintosh-fxd PRIVATE ${GEN})
+target_link_libraries(lickintosh-fxd PRIVATE PkgConfig::wlclient)
+target_compile_options(lickintosh-fxd PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
 # --- client de test (n'est pas installé avec le plugin) ---
 option(BUILD_TEST_CLIENT "Compile les clients blurdump et capture" ON)
 if(BUILD_TEST_CLIENT)
