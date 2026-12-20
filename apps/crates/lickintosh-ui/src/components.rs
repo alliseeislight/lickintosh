@@ -30,8 +30,16 @@ pub fn nav_buttons(ctx: &mut Context, id: &'static str, pos: Vec2, can_back: boo
 }
 
 pub fn toolbar_title(ctx: &mut Context, id: &'static str, pos: Vec2, text: &str) {
-    region(ctx, id, rect(pos.x, pos.y + 9.0, 260.0, 26.0), |ui| {
-        ui.strong(text);
+    let style = TextStyle::new(ctx.theme.body_size).weight(Weight::Semibold);
+    let mut width = 0.0;
+    region(ctx, (id, "measure"), rect(pos.x, pos.y, 10.0, 10.0), |ui| {
+        width = ui.layout_text(text, &style).size.x;
+    });
+    let area = rect(pos.x, pos.y, (width + 34.0).min(240.0), 40.0);
+    chrome::toolbar_group(ctx, id, area, |ui| {
+        let layout = ui.layout_text(&crate::format::truncate(text, 28), &style);
+        let color = ui.surface.text_color();
+        ui.painter().text_centered(area, &layout, color, 1.0);
     });
 }
 
@@ -50,20 +58,49 @@ pub fn search_capsule(ctx: &mut Context, id: &'static str, area: Rect, text: &mu
 
 pub fn segmented_capsule(ctx: &mut Context, id: &'static str, area: Rect, selected: &mut usize, labels: &[&str]) {
     let n = labels.len().max(1);
+    let w = area.width() / n as f32;
+    let dark = ctx.theme.dark;
+    let lens = ctx.theme.lens;
+    let mut picked = None;
+    let mut held_any = false;
+    let mut lens_rect = None;
     chrome::toolbar_group(ctx, id, area, |ui| {
-        let dark = ui.ctx.theme.dark;
         let text = ui.surface.text_color();
-        let w = area.width() / n as f32;
-        let thumb_target = vec2(area.min.x + w * *selected as f32, 0.0);
-        let thumb = animate_pos(ui.ctx, Id::new((id, "thumb")), thumb_target, Tuning::PRESS);
-        let thumb_rect = rect(thumb.x, area.min.y, w, area.height()).shrink(3.0);
-        ui.painter().fill(thumb_rect, Corner::Capsule, if dark { Color::white(0.2) } else { Color::white(0.95) });
-        let mut picked = None;
+        let target = vec2(area.min.x + w * *selected as f32, 0.0);
+        let spring = {
+            let seen: bool = ui.ctx.get(Id::new((id, "thumb")).with("seen"));
+            if !seen {
+                ui.ctx.set(Id::new((id, "thumb")).with("seen"), true);
+                ui.ctx.set(Id::new((id, "thumb")), rust_glass::animation::Spring2d::new(target));
+            }
+            ui.ctx.animate_vec2(Id::new((id, "thumb")), target, Tuning::PRESS)
+        };
+        let thumb = spring.value();
+        let velocity = spring.velocity().x;
+        let mut hits = Vec::new();
+        for i in 0..n {
+            let seg = rect(area.min.x + w * i as f32, area.min.y, w, area.height());
+            hits.push(ui.interact(Id::new((id, i)), seg, Sense::Drag));
+        }
+        held_any = hits.iter().any(|r| r.held);
+        let press = ui.ctx.animate_bool(Id::new((id, "press")), held_any, Tuning::PRESS);
+        let stretch = (velocity * 0.0006).clamp(-0.3, 0.3).abs();
+        let grow = 7.0 * press;
+        let base = rect(thumb.x, area.min.y, w, area.height()).shrink(3.0);
+        let big = Rect::from_center_size(base.center(), vec2(base.width() * (1.0 + stretch * 0.9) + grow * 2.0, base.height() * (1.0 - stretch * 0.25) + grow));
+        if press > 0.35 {
+            lens_rect = Some(big);
+        } else {
+            ui.painter().fill(base, Corner::Capsule, if dark { Color::white(0.2) } else { Color::white(0.95) });
+        }
+        if held_any && let Some(p) = ui.ctx.input.pointer {
+            let idx = (((p.x - area.min.x) / w).floor().max(0.0) as usize).min(n - 1);
+            picked = Some(idx);
+        }
         for (i, label) in labels.iter().enumerate() {
             let seg = rect(area.min.x + w * i as f32, area.min.y, w, area.height());
-            let res = ui.interact(Id::new((id, i)), seg, Sense::Click);
             let on = *selected == i;
-            let hover = ui.ctx.animate_bool(Id::new((id, "hover", i)), res.hovered && !on, Tuning::SNAP);
+            let hover = ui.ctx.animate_bool(Id::new((id, "hover", i)), hits[i].hovered && !on, Tuning::SNAP);
             let strength = ui.ctx.animate_bool(Id::new((id, "on", i)), on, Tuning::SNAP);
             let layout = ui.layout_text(label, &TextStyle::new(ui.ctx.theme.body_size).weight(if on { Weight::Semibold } else { Weight::Medium }));
             let mut p = ui.painter();
@@ -71,14 +108,17 @@ pub fn segmented_capsule(ctx: &mut Context, id: &'static str, area: Rect, select
                 p.fill(seg.shrink(3.0), Corner::Capsule, Color::black(0.05 * hover));
             }
             p.text_centered(seg, &layout, text.alpha(0.55 + 0.45 * strength), 1.0);
-            if res.clicked() {
+            if hits[i].clicked() && picked.is_none() {
                 picked = Some(i);
             }
         }
-        if let Some(i) = picked {
-            *selected = i;
-        }
     });
+    if let Some(r) = lens_rect {
+        Panel::new((id, "lens"), r).corner(Corner::Capsule).material(lens).padding(0.0).order(Order::Popup).show(ctx, |_| {});
+    }
+    if let Some(i) = picked {
+        *selected = i;
+    }
 }
 
 pub fn menu_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: Icon, items: impl FnOnce(&mut Ui) -> bool) {
