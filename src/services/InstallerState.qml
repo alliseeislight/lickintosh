@@ -55,15 +55,18 @@ Singleton {
         devInfoProc.running = true
     }
 
-    readonly property string devTool: shellInstallDir + "/tools/lickintosh-dev"
+    function devRun(kind, args) {
+        var script = "t=" + q(shellInstallDir + "/tools/lickintosh-dev") + "; [ -f \"$t\" ] || t=" + q(repoDir + "/src/tools/lickintosh-dev") + "; [ -f \"$t\" ] || { echo 'lickintosh-dev introuvable : mets a jour avec setup.fish'; exit 1; }; export LICKINTOSH_REPO=" + q(repoDir) + "; exec sh \"$t\" \"$@\""
+        runMain(kind, ["sh", "-c", script, "sh"].concat(args))
+    }
 
     function devInstall() {
         if (busy || !devValid) return
-        var args = ["env", "LICKINTOSH_REPO=" + repoDir, "sh", devTool, "install", devMode]
+        var args = ["install", devMode]
         if (devMode !== "local") args.push(devValue)
-        runMain("dev", args)
+        devRun("dev", args)
     }
-    function devCtl(kind, action) { runMain(kind, ["env", "LICKINTOSH_REPO=" + repoDir, "sh", devTool, action]) }
+    function devCtl(kind, action) { devRun(kind, [action]) }
     function devStart() { devCtl("devstart", "start") }
     function devStable() { devCtl("devstable", "stable") }
     function devPlugin() { devCtl("devplugin", "plugin") }
