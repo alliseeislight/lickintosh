@@ -2102,6 +2102,42 @@ Scope {
 
                     Repeater {
                         model: ScriptModel {
+                            values: ControlCatalog.instancesOfTypes(QuickControls.ids)
+                            objectProp: "uid"
+                        }
+                        delegate: BoxButton {
+                                required property var modelData
+                                id: quickWidget
+                                widgetId: quickWidget.modelData.uid
+                                xPos: root.packedX(quickWidget.widgetId)
+                                yPos: root.packedY(quickWidget.widgetId)
+                                width: root.box
+                                height: root.box
+                                radius: 32
+                                hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+                                enabled: QuickControls.isOn(quickWidget.modelData.type)
+                                light: quickWidget.enabled ? "transparent" : root.glassRimColor
+                                rimStrength: quickWidget.enabled ? 0 : root.glassRimStrength
+                                color: quickWidget.enabled ? "#fff" : root.glassColor
+                                opacity: QuickControls.available(quickWidget.modelData.type) ? 1 : 0.45
+                                CFVI {
+                                    anchors.centerIn: parent
+                                    size: 26
+                                    icon: QuickControls.iconOf(quickWidget.modelData.type)
+                                    color: quickWidget.enabled ? Theme.accent : "#fff"
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: if (QuickControls.available(quickWidget.modelData.type)) QuickControls.activate(quickWidget.modelData.type)
+                                    onPressed: if (!root.subOpened) quickWidget.isPressed = true
+                                    onReleased: quickWidget.isPressed = false
+                                    onCanceled: quickWidget.isPressed = false
+                                }
+                            }
+                    }
+
+                    Repeater {
+                        model: ScriptModel {
                             values: ControlCatalog.instancesOfType("timerWidget")
                             objectProp: "uid"
                         }

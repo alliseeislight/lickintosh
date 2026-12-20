@@ -227,7 +227,7 @@ ShellRoot {
     ControlGallery {}
     LazyLoader { active: appRoot.interfaceShown && !GameMode.enabled; DesktopLayer {} }
     WidgetGallery {}
-    LazyLoader { active: appRoot.interfaceShown; Dock {} }
+    LazyLoader { active: appRoot.interfaceShown && ShellConfig.options.dockAppearance.enabled; Dock {} }
     WindowSwitcher {}
     SpotlightWindow {
         opened: appRoot.spotlightOpened

@@ -1256,5 +1256,16 @@
  "Compiler le plugin de cette source": "Compilar el plugin de esta fuente",
  "Pour une source qui modifie le plugin Hyprland. Le plugin de base est recompilé au retour à la version de base.": "Para una fuente que modifica el plugin de Hyprland. El plugin base se recompila al volver a la versión base.",
  "Compiler": "Compilar",
- "Journal de la version de test": "Registro de la versión de prueba"
+ "Journal de la version de test": "Registro de la versión de prueba",
+ "Mode avion": "Modo avión",
+ "Partage de connexion": "Compartir conexión",
+ "VPN": "VPN",
+ "Luminosité du clavier": "Brillo del teclado",
+ "Zoom": "Zoom",
+ "Mettre l'écran en veille": "Apagar la pantalla",
+ "Dictaphone": "Notas de voz",
+ "Impossible d'activer le point d'accès": "No se pudo activar el punto de acceso",
+ "Aucune connexion VPN configurée dans NetworkManager": "No hay ninguna conexión VPN configurada en NetworkManager",
+ "Afficher le Dock": "Mostrar el Dock",
+ "Désactivé : le Dock n'est pas lancé du tout.": "Desactivado: el Dock no se inicia en absoluto."
 }

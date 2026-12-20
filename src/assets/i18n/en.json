@@ -976,5 +976,16 @@
  "Compiler le plugin de cette source": "Build this source's plugin",
  "Pour une source qui modifie le plugin Hyprland. Le plugin de base est recompilé au retour à la version de base.": "For a source that changes the Hyprland plugin. The base plugin is rebuilt when going back to the base version.",
  "Compiler": "Build",
- "Journal de la version de test": "Test version log"
+ "Journal de la version de test": "Test version log",
+ "Mode avion": "Airplane mode",
+ "Partage de connexion": "Internet sharing",
+ "VPN": "VPN",
+ "Luminosité du clavier": "Keyboard brightness",
+ "Zoom": "Zoom",
+ "Mettre l'écran en veille": "Turn the display off",
+ "Dictaphone": "Voice memos",
+ "Impossible d'activer le point d'accès": "Unable to start the hotspot",
+ "Aucune connexion VPN configurée dans NetworkManager": "No VPN connection configured in NetworkManager",
+ "Afficher le Dock": "Show the Dock",
+ "Désactivé : le Dock n'est pas lancé du tout.": "Off: the Dock is not started at all."
 }

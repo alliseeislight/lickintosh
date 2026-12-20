@@ -77,6 +77,7 @@ Singleton {
 
             property JsonObject dockAppearance: JsonObject {
                 property bool enable:            true
+                property bool enabled:           true
                 property real height:            52
                 property bool hoverToReveal:     true
                 property bool monochromeIcons:   false
