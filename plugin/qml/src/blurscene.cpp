@@ -442,6 +442,11 @@ void BlurScene::releaseResources()
             b.image = nullptr;
             b.texGen = ~0u;
         }
+        if (m_current >= 0) {
+            m_releaseMask |= 1u << m_current;
+            uint64_t one = 1;
+            (void)!write(m_wake, &one, sizeof one);
+        }
         m_current = -1;
     }
     QQuickItem::releaseResources();
