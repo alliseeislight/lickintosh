@@ -97,6 +97,47 @@ plugin_rebuild() {
     LICKINTOSH_REPO="$1" sh "$STABLE/tools/lickintosh-plugin" rebuild --no-restart
 }
 
+plugin_sync() {
+    srcrepo="$(cat "$DEVROOT/repo-path" 2>/dev/null)"
+    id="$(cat "$DEV/.dev-source" 2>/dev/null)"
+    base="$(base_repo)"
+    if [ ! -f "$srcrepo/plugin/CMakeLists.txt" ]; then
+        echo "plugin : absent de la source, inchange"
+        return 0
+    fi
+    if [ -f "$DEVROOT/plugin-built" ] && [ "$(cat "$DEVROOT/plugin-built")" = "$id" ] && [ "${id#local}" = "$id" ]; then
+        echo "plugin : deja compile pour cette source"
+        return 0
+    fi
+    if [ "${id#local}" = "$id" ] && [ ! -f "$DEVROOT/plugin-built" ] && [ "$srcrepo" != "$base" ] && diff -rq "$srcrepo/plugin" "$base/plugin" >/dev/null 2>&1; then
+        echo "plugin : identique a la base, pas de compilation"
+        return 0
+    fi
+    echo "plugin : compilation de $srcrepo/plugin (plusieurs minutes possibles)"
+    plugin_rebuild "$srcrepo" || fail "compilation du plugin echouee"
+    printf '%s\n' "$id" > "$DEVROOT/plugin-built"
+    echo "plugin : compile et charge"
+}
+
+report() {
+    echo "--- etat de l'installation ---"
+    echo "source : $(cat "$DEV/.dev-source" 2>/dev/null)"
+    echo "depot  : $(cat "$DEVROOT/repo-path" 2>/dev/null)"
+    for f in "$DATA/plugins/lickintosh_blur.so" "$DATA/bin/lickintosh-fxd"; do
+        if [ -e "$f" ]; then
+            echo "$(date -r "$f" '+%F %T')  $f"
+        else
+            echo "absent : $f"
+        fi
+    done
+    if [ -d "$DEV/assets/shaders/windowfx" ]; then
+        echo "shaders windowfx : $(ls "$DEV/assets/shaders/windowfx" | tr '\n' ' ')"
+    fi
+    if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        hyprctl plugin list 2>/dev/null | grep -i "lickintosh" | sed 's/^/hyprland : /'
+    fi
+}
+
 stop_all() {
     pkill -f '[l]ickintosh-start' >/dev/null 2>&1
     qs -c lickintosh kill >/dev/null 2>&1
@@ -168,16 +209,18 @@ case "$1" in
     plugin)
         [ -f "$DEVROOT/repo-path" ] || fail "aucune version de test installee"
         plugin_rebuild "$(cat "$DEVROOT/repo-path")" || fail "compilation du plugin echouee"
-        : > "$DEVROOT/plugin-built"
+        cat "$DEV/.dev-source" > "$DEVROOT/plugin-built" 2>/dev/null || : > "$DEVROOT/plugin-built"
         echo "plugin de la source de test compile et installe"
         ;;
     start)
         [ -f "$DEV/shell.qml" ] || fail "aucune version de test installee"
+        plugin_sync
         stop_all
         launch lickintosh-dev
         sleep 3
         if pgrep -f 'qs -c lickintosh-dev' >/dev/null 2>&1; then
             echo "version de test lancee"
+            report
         else
             echo "la version de test ne tourne pas, derniere lignes de shell-dev.log :" >&2
             tail -n 15 "${XDG_STATE_HOME:-$HOME/.local/state}/lickintosh/shell-dev.log" >&2 2>/dev/null
