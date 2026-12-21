@@ -44,7 +44,7 @@ status() {
     else
         echo "plugin installe  : non"
     fi
-    if [ -f "$QML/Lickintosh/Blur/qmldir" ]; then
+    if [ -f "$QML/Lickintosh/Blur/qmldir" ] && [ -x "$DATA/bin/lickintosh-fxd" ]; then
         echo "module QML       : $QML/Lickintosh/Blur"
     else
         echo "module QML       : non installe"
@@ -121,9 +121,9 @@ rebuild() {
     if [ "$qml" -eq 1 ]; then
         rm -rf "$BUILD/qml"
         echo "compilation du module QML..."
-        if cmake -S "$repo/plugin/qml" -B "$BUILD/qml" -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR="$QML" >/dev/null &&
+        if cmake -S "$repo/plugin/qml" -B "$BUILD/qml" -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR="$QML" -DLICKINTOSH_BIN_DIR="$DATA/bin" >/dev/null &&
             cmake --build "$BUILD/qml" >/dev/null && cmake --install "$BUILD/qml" >/dev/null &&
-            [ -f "$QML/Lickintosh/Blur/qmldir" ]; then
+            [ -f "$QML/Lickintosh/Blur/qmldir" ] && [ -x "$DATA/bin/lickintosh-fxd" ]; then
             echo "module QML installe : $QML/Lickintosh/Blur"
         else
             echo "lickintosh-plugin: echec du module QML (Qt 6 en-tetes et wayland-scanner requis) ; le plugin est installe mais le shell ne peut pas l'utiliser." >&2

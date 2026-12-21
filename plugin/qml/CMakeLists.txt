@@ -39,3 +39,15 @@ set_target_properties(lickintosh_blur_qmlplugin PROPERTIES BUILD_RPATH "$ORIGIN"
 #   sudo cmake --install build            (préfixe /usr/local par défaut : ajouter --prefix /usr sur Arch)
 set(LICKINTOSH_QML_INSTALL_DIR "lib/qt6/qml" CACHE STRING "Dossier d'import QML (relatif au préfixe, ou absolu)")
 install(DIRECTORY ${QML_OUT}/ DESTINATION ${LICKINTOSH_QML_INSTALL_DIR}/Lickintosh/Blur USE_SOURCE_PERMISSIONS)
+
+set(FX_XML ${CMAKE_CURRENT_SOURCE_DIR}/../protocol/lickintosh-window-fx-v1.xml)
+add_custom_command(
+  OUTPUT ${GEN}/lickintosh-window-fx-v1-client.h ${GEN}/lickintosh-window-fx-v1.c
+  COMMAND ${WAYLAND_SCANNER} client-header ${FX_XML} ${GEN}/lickintosh-window-fx-v1-client.h
+  COMMAND ${WAYLAND_SCANNER} private-code ${FX_XML} ${GEN}/lickintosh-window-fx-v1.c
+  DEPENDS ${FX_XML})
+add_executable(lickintosh-fxd ${CMAKE_CURRENT_SOURCE_DIR}/../client/fxd.c ${GEN}/lickintosh-window-fx-v1.c ${GEN}/lickintosh-window-fx-v1-client.h)
+target_include_directories(lickintosh-fxd PRIVATE ${GEN})
+target_link_libraries(lickintosh-fxd PRIVATE PkgConfig::WL)
+set(LICKINTOSH_BIN_DIR "bin" CACHE STRING "Dossier d'installation de lickintosh-fxd")
+install(TARGETS lickintosh-fxd RUNTIME DESTINATION ${LICKINTOSH_BIN_DIR})
