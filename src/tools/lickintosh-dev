@@ -94,26 +94,23 @@ base_repo() {
 
 plugin_rebuild() {
     [ -f "$1/plugin/CMakeLists.txt" ] || fail "plugin/ introuvable dans $1"
-    LICKINTOSH_REPO="$1" sh "$STABLE/tools/lickintosh-plugin" rebuild --no-restart
+    tool="$1/src/tools/lickintosh-plugin"
+    [ -f "$tool" ] || tool="$STABLE/tools/lickintosh-plugin"
+    LICKINTOSH_REPO="$1" sh "$tool" rebuild --no-restart
 }
 
 plugin_sync() {
     srcrepo="$(cat "$DEVROOT/repo-path" 2>/dev/null)"
     id="$(cat "$DEV/.dev-source" 2>/dev/null)"
-    base="$(base_repo)"
     if [ ! -f "$srcrepo/plugin/CMakeLists.txt" ]; then
         echo "plugin : absent de la source, inchange"
         return 0
     fi
-    if [ -f "$DEVROOT/plugin-built" ] && [ "$(cat "$DEVROOT/plugin-built")" = "$id" ] && [ "${id#local}" = "$id" ]; then
+    if [ "$1" != "force" ] && [ -f "$DEVROOT/plugin-built" ] && [ "$(cat "$DEVROOT/plugin-built")" = "$id" ]; then
         echo "plugin : deja compile pour cette source"
         return 0
     fi
-    if [ "${id#local}" = "$id" ] && [ ! -f "$DEVROOT/plugin-built" ] && [ "$srcrepo" != "$base" ] && diff -rq "$srcrepo/plugin" "$base/plugin" >/dev/null 2>&1; then
-        echo "plugin : identique a la base, pas de compilation"
-        return 0
-    fi
-    echo "plugin : compilation de $srcrepo/plugin (plusieurs minutes possibles)"
+    echo "plugin : compilation du plugin, du module QML et de lickintosh-fxd depuis $srcrepo/plugin (plusieurs minutes possibles)"
     plugin_rebuild "$srcrepo" || fail "compilation du plugin echouee"
     printf '%s\n' "$id" > "$DEVROOT/plugin-built"
     echo "plugin : compile et charge"
@@ -205,6 +202,8 @@ case "$1" in
                 ;;
             *) usage ;;
         esac
+        plugin_sync force
+        report
         ;;
     plugin)
         [ -f "$DEVROOT/repo-path" ] || fail "aucune version de test installee"
