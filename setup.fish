@@ -314,6 +314,27 @@ function net_stop_units
     end
 end
 
+function xdg_icons_dir
+    if set -q XDG_DATA_HOME; and test -n "$XDG_DATA_HOME"
+        echo $XDG_DATA_HOME/icons
+    else
+        echo $HOME/.local/share/icons
+    end
+end
+
+function link_xdg_icon --argument-names name
+    set -l xdg (xdg_icons_dir)
+    test -d $icons_dst/$name; or return 0
+    test "$xdg" = "$icons_dst"; and return 0
+    mkdir -p $xdg
+    if test -L $xdg/$name; or not test -e $xdg/$name
+        ln -sfn $icons_dst/$name $xdg/$name
+        msg "    lien cree : $xdg/$name"
+    else
+        msg "    $xdg/$name existe deja, conserve"
+    end
+end
+
 function in_group --argument-names grp
     id -nG 2>/dev/null | string split ' ' | contains -- $grp
 end
@@ -820,6 +841,14 @@ function run_doctor
     test -d $icons_dst/MacTahoe-dark; and d_ok "theme d'icones MacTahoe-dark"; or d_bad "theme d'icones MacTahoe-dark absent de $icons_dst"
     if test -d $icons_dst/MacTahoe-dark
         test -f $icons_dst/MacTahoe-dark/index.theme; or d_bad "theme d'icones MacTahoe-dark sans index.theme : relance setup.fish"
+        set -l xdg_doc (xdg_icons_dir)
+        if test "$xdg_doc" != "$icons_dst"
+            if test -f $xdg_doc/MacTahoe-dark/index.theme
+                d_ok "theme d'icones visible de KDE ($xdg_doc)"
+            else
+                d_bad "theme d'icones MacTahoe-dark absent de $xdg_doc : KDE ne le trouve pas, relance setup.fish"
+            end
+        end
         if test (ini_get ~/.config/gtk-3.0/settings.ini Settings gtk-icon-theme-name) = MacTahoe-dark
             d_ok "icones GTK (settings.ini) : MacTahoe-dark"
         else
@@ -970,6 +999,10 @@ function run_uninstall
     pkill -f spotlight_clip_watch >/dev/null 2>&1
     for p in $present
         rm -rf $p
+    end
+    set -l xdg_rm (xdg_icons_dir)
+    for t in $themes
+        test -L $xdg_rm/$t; and rm -f $xdg_rm/$t
     end
     rmdir $qs_root 2>/dev/null
     if command -q hyprpm
@@ -1661,6 +1694,11 @@ else if ask "    Appliquer ?"
     msg "    applique"
 else
     msg "    non modifie"
+end
+
+say "Icones : dossier XDG (KDE)"
+for xdg_name in (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+    link_xdg_icon $xdg_name
 end
 
 say "Applications GTK (settings.ini)"

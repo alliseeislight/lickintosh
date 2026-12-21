@@ -12,6 +12,13 @@ ContentPage {
         title: I18n.tr("Dock")
 
         ConfigSwitch {
+            text: I18n.tr("Afficher le Dock")
+            description: I18n.tr("Désactivé : le Dock n'est pas lancé du tout.")
+            checked: ShellConfig.options.dockAppearance.enabled
+            onToggled: function(v) { ShellConfig.options.dockAppearance.enabled = v }
+        }
+
+        ConfigSwitch {
             text: I18n.tr("Masquer et afficher automatiquement le Dock")
             checked: ShellConfig.options.dockAppearance.hoverToReveal
             onToggled: function(v) { ShellConfig.options.dockAppearance.hoverToReveal = v }

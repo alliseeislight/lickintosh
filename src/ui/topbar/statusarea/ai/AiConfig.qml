@@ -71,7 +71,7 @@ Singleton {
     }
 
     property string _home: ""
-    property string _path: _home !== "" ? _home + "/.config/macos-shell/ai.json" : ""
+    property string _path: _home !== "" ? _home + "/.config/lickintosh/ai.json" : ""
 
     Process {
         id: _getHome

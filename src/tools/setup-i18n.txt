@@ -1,5 +1,8 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+F||lien cree :||link created:||enlace creado:||END
+F||theme d'icones visible de KDE||icon theme visible to KDE||tema de iconos visible para KDE||END
+F||: KDE ne le trouve pas, relance setup.fish||: KDE cannot find it, run setup.fish again||: KDE no lo encuentra, vuelve a ejecutar setup.fish||END
 F||hyprpm update : demarrage||hyprpm update: started||hyprpm update: iniciado||END
 F||hyprpm update : termine en||hyprpm update: finished in||hyprpm update: terminado en||END
 F||hyprpm : preparation du dossier d'etat||hyprpm: preparing the state folder||hyprpm: preparando la carpeta de estado||END
@@ -18,6 +21,7 @@ F||ecoulees, aucune sortie depuis||elapsed, no output for||transcurridos, sin sa
 F||compilation du plugin : termine en||building the plugin: finished in||compilando el plugin: terminado en||END
 F||hyprpm add : termine en||hyprpm add: finished in||hyprpm add: terminado en||END
 F||(code ||(code ||(codigo ||END
+E||Icones : dossier XDG (KDE)||Icons: XDG folder (KDE)||Iconos : carpeta XDG (KDE)||END
 E||hyprpm absent : installation||hyprpm missing: installing||hyprpm ausente: instalando||END
 F||hyprpm present :||hyprpm found:||hyprpm encontrado:||END
 E||le plugin est charge a chaque lancement du shell (lickintosh-start)||the plugin is loaded every time the shell starts (lickintosh-start)||el plugin se carga cada vez que se inicia el shell (lickintosh-start)||END
