@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.VectorImage
 import Quickshell.Services.UPower
@@ -40,6 +41,11 @@ RowLayout {
             source: "../../../../assets/icons/battery/" + root.batIcon
             anchors.fill: parent
             preferredRendererType: VectorImage.CurveRenderer
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1
+                colorizationColor: BarStyle.barInk
+            }
         }
 
         MouseArea {
@@ -53,11 +59,12 @@ RowLayout {
     Text {
         id: _pctText
         text:           Math.round(root.batPercentage * 100) + "%"
-        color:          "#FFFFFF"
+        color:          BarStyle.barInk
         font.family:    "SF Pro Text"
         font.pixelSize: 13
         renderType:     Text.NativeRendering
         Layout.alignment: Qt.AlignVCenter
         visible: ShellConfig.options.topbar.batteryTextVisible
+        Behavior on color { ColorAnimation { duration: 180 } }
     }
 }

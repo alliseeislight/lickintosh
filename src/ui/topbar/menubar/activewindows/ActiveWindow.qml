@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import qs.services
 
 Text {
     id: activeWindowText
@@ -73,8 +74,9 @@ Text {
     }
 
     text: appName
-    color: "#FFFFFF"
+    color: BarStyle.barInk
     font.pixelSize: 14
     font.bold: true
     renderType: Text.NativeRendering
+    Behavior on color { ColorAnimation { duration: 180 } }
 }

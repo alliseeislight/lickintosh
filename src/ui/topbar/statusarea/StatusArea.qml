@@ -109,7 +109,7 @@ RowLayout {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1
-                    colorizationColor: spotlightBtn.hovered ? "#AAAAAA" : "#FFFFFF"
+                    colorizationColor: spotlightBtn.hovered ? BarStyle.barInkMuted : BarStyle.barInk
                 }
             }
 
@@ -141,7 +141,7 @@ RowLayout {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1
-                    colorizationColor: parent.containsMouse ? "#AAAAAA" : "#FFFFFF"
+                    colorizationColor: parent.containsMouse ? BarStyle.barInkMuted : BarStyle.barInk
                 }
             }
         }
@@ -159,6 +159,11 @@ RowLayout {
                 anchors.fill: parent
                 source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/icons/ai.svg")
                 preferredRendererType: VectorImage.CurveRenderer
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1
+                    colorizationColor: aiBtn.hovered ? BarStyle.barInkMuted : BarStyle.barInk
+                }
             }
 
             MouseArea {
@@ -210,8 +215,8 @@ RowLayout {
                 hoverEnabled: true
                 cursorShape:  Qt.PointingHandCursor
                 onClicked:    root.toggleNotifCenter()
-                onEntered:    _clock.color = Qt.rgba(1, 1, 1, 0.70)
-                onExited:     _clock.color = "#FFFFFF"
+                onEntered:    _clock.color = BarStyle.barInkMuted
+                onExited:     _clock.color = BarStyle.barInk
             }
         }
         }

@@ -98,12 +98,13 @@ MouseArea {
         Text {
             visible: root.showLabel
             text: root.labelText
-            color: "#FFFFFF"
+            color: BarStyle.barInk
             font.pixelSize: 13
             renderType: Text.NativeRendering
             Layout.alignment: Qt.AlignVCenter
             Layout.fillWidth: root.showLabel
             elide: Text.ElideRight
+            Behavior on color { ColorAnimation { duration: 180 } }
         }
     }
 }

@@ -224,7 +224,7 @@ Singleton {
         command: ["sh", "-c",
             "d=\"$1\"; case \"$d\" in '~'*) d=\"$HOME${d#'~'}\";; esac; " +
             "find \"$d\" \"$2\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) 2>/dev/null | sort | head -40",
-            "sh", ShellConfig.options.spotlight.indexing.wallpaperDir, Quickshell.shellDir + "/assets/wallpapers"]
+            "sh", "~/Pictures/Widgets", "/dev/null"]
         stdout: StdioCollector { id: imageOut }
         onExited: root.imageChoices = String(imageOut.text).trim().split("\n").filter(function(l) { return l !== "" })
     }

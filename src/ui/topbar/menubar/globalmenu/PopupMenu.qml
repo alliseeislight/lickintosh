@@ -179,7 +179,7 @@ Scope {
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1
-                                            colorizationColor: menuRow.isDisabled ? Qt.rgba(1, 1, 1, 0.35) : "#FFFFFF"
+                                            colorizationColor: menuRow.isDisabled ? Qt.rgba(BarStyle.barInk.r, BarStyle.barInk.g, BarStyle.barInk.b, 0.35) : BarStyle.barInk
                                         }
                                     }
 

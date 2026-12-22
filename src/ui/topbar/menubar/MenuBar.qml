@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import qs.services
 import qs.ui.topbar.menubar.activewindows
 import qs.ui.topbar.menubar.globalmenu
 
@@ -23,7 +24,8 @@ RowLayout {
         opacity: appleActive ? 0.7 : 1.0
         layer.enabled: true
         layer.effect: MultiEffect {
-            brightness: 1.0
+            colorization: 1.0
+            colorizationColor: BarStyle.barInk
         }
 
         MouseArea {

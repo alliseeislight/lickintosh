@@ -49,6 +49,12 @@ ListView {
         id:       row
         required property var modelData
         required property int index
+        property bool menuOpen: false   // lickintosh-ctxmenu
+        onIsCurrentChanged: if (!row.isCurrent) row.menuOpen = false
+        function runCtx(action) {
+            var d = row.modelData
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/lickintosh-app-action", action, String(d.id || ""), String(d.name || ""), String(d.icon || "")])
+        }
         width:    root.width
         spacing:  0
 
@@ -239,8 +245,54 @@ ListView {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape:  Qt.PointingHandCursor
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            Rectangle {
+                visible: row.menuOpen
+                z: 100
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                height: 30
+                width: ctxRow.implicitWidth + 12
+                radius: 15
+                color: "#f0202022"
+                border.color: "#33ffffff"
+                border.width: 1
+                Row {
+                    id: ctxRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Repeater {
+                        model: [ { t: "App info", a: "info" }, { t: "Uninstall", a: "uninstall" }, { t: "Pin to dock", a: "pin" } ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: ctxLbl.implicitWidth + 20
+                            height: 22
+                            radius: 11
+                            color: ctxMa.containsMouse ? "#33ffffff" : "transparent"
+                            Text {
+                                id: ctxLbl
+                                anchors.centerIn: parent
+                                text: modelData.t
+                                color: modelData.a === "uninstall" ? "#ff6b6b" : "#ffffff"
+                                font.pixelSize: 12
+                                renderType: Text.NativeRendering
+                            }
+                            MouseArea {
+                                id: ctxMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { row.menuOpen = false; row.runCtx(modelData.a) }
+                            }
+                        }
+                    }
+                }
+            }
             onEntered:  { root.hoveredIdx(row.index) }
-            onClicked: {
+            onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) { if (row.isApp && !row.modelData.dummy) row.menuOpen = !row.menuOpen; return }
+                if (row.menuOpen) { row.menuOpen = false; return }
                 if (row.modelData.dummy && row.modelData.targetPrefix) {
                     searchField.applyPrefix(row.modelData.targetPrefix)
                 } else {

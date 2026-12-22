@@ -48,6 +48,12 @@ Scope {
         }
     }
 
+    GlobalShortcut {
+        name: "applications"
+        description: "Toggle Applications launcher"
+        onPressed: LauncherState.openApplications()
+    }
+
     readonly property color glassColor: Theme.pick("#c0f2f2f2", "#c01e1e1e")
     readonly property color textColor:  Theme.pick(Theme.textPrimary, "#dfdfdf")
 

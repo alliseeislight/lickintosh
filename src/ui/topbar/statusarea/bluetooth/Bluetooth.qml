@@ -1,13 +1,15 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.VectorImage
 import Quickshell
 import Quickshell.Bluetooth
+import qs.services
 
 Item {
     id: root
 
     property int iconSize: 14
-    property string color: "#fff"
+    property color color: BarStyle.barInk
     property var adapter: Bluetooth.defaultAdapter
     property bool bluetoothOn: adapter ? adapter.enabled : false
 
@@ -21,5 +23,10 @@ Item {
         anchors.centerIn: parent
         preferredRendererType: VectorImage.CurveRenderer
         opacity: bluetoothOn ? 1.0 : 0.4
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            colorization: 1
+            colorizationColor: root.color
+        }
     }
 }

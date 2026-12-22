@@ -1,13 +1,15 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.VectorImage
 import Quickshell
 import Quickshell.Io
+import qs.services
 
 Item {
     id: root
 
     property int iconSize: 16
-    property string color: "#fff"
+    property color color: BarStyle.barInk
 
     property int networkStrength: 0
     property bool nmcliExists: true
@@ -66,5 +68,10 @@ Item {
         height: root.iconSize
         anchors.centerIn: parent
         preferredRendererType: VectorImage.CurveRenderer
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            colorization: 1
+            colorizationColor: root.color
+        }
     }
 }

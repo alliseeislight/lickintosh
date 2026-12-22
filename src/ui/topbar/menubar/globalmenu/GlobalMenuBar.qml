@@ -78,7 +78,8 @@ RowLayout {
             required property int index
             visible: index < root.overflowStart
             text: modelData.label
-            color: "#FFFFFF"
+            color: BarStyle.barInk
+            Behavior on color { ColorAnimation { duration: 180 } }
             font.pixelSize: 13
             renderType: Text.NativeRendering
             Layout.alignment: Qt.AlignVCenter
@@ -109,7 +110,8 @@ RowLayout {
         id: overflowBtn
         visible: root.overflowStart < GlobalMenuService.menus.length
         text: "··"
-        color: "#FFFFFF"
+        color: BarStyle.barInk
+        Behavior on color { ColorAnimation { duration: 180 } }
         font.pixelSize: 13
         renderType: Text.NativeRendering
         Layout.alignment: Qt.AlignVCenter

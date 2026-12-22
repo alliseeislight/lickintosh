@@ -5,7 +5,8 @@ Row {
     id: clockRoot
     spacing: 6
 
-    property color color: "#FFFFFF"
+    property color color: BarStyle.barInk
+    Behavior on color { ColorAnimation { duration: 180 } }
 
     Text {
         id: dateText
