@@ -50,6 +50,23 @@ function defs(tr) {
             avail: "command -v hyprctl",
             cmd: "hyprctl dispatch 'hl.dsp.global(\"lickintosh:lock\")'"
         },
+        screenReaderWidget: {
+            title: "Lecteur d'écran", icon: "notch/eye.svg", category: "utilities",
+            avail: "command -v orca",
+            state: "pgrep -x orca",
+            on: "setsid orca >/dev/null 2>&1 &", off: "pkill -x orca"
+        },
+        onScreenKeyboardWidget: {
+            title: "Clavier visuel", icon: "notch/type.svg", category: "utilities",
+            avail: "command -v wvkbd-mobintl",
+            state: "pgrep -x wvkbd-mobintl",
+            on: "setsid wvkbd-mobintl >/dev/null 2>&1 &", off: "pkill -x wvkbd-mobintl"
+        },
+        switchUserWidget: {
+            title: "Changer d'utilisateur", icon: "notch/users.svg", category: "utilities", kind: "action",
+            avail: "command -v dm-tool",
+            cmd: "dm-tool switch-to-greeter"
+        },
         voiceMemoWidget: {
             title: "Dictaphone", icon: "notch/mic.svg", category: "utilities", kind: "memo",
             avail: "command -v pw-record",
