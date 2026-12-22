@@ -8,7 +8,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string monitorsLuaPath: Quickshell.env("HOME") + "/.config/hypr/hyprlua/monitors.lua"
+    readonly property string monitorsLuaPath: (Quickshell.env("LICKINTOSH_HYPR") || (Quickshell.env("HOME") + "/.config/hypr")) + "/hyprlua/monitors.lua"
 
     property var monitors: []
     property bool loading: false

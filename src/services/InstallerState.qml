@@ -56,7 +56,7 @@ Singleton {
     }
 
     function devRun(kind, args) {
-        var script = "t=" + q(shellInstallDir + "/tools/lickintosh-dev") + "; [ -f \"$t\" ] || t=" + q(repoDir + "/src/tools/lickintosh-dev") + "; [ -f \"$t\" ] || { echo 'lickintosh-dev introuvable : mets a jour avec setup.fish'; exit 1; }; export LICKINTOSH_REPO=" + q(repoDir) + "; exec sh \"$t\" \"$@\""
+        var script = polkitAgent + "t=" + q(shellInstallDir + "/tools/lickintosh-dev") + "; [ -f \"$t\" ] || t=" + q(repoDir + "/src/tools/lickintosh-dev") + "; [ -f \"$t\" ] || { echo 'lickintosh-dev introuvable : mets a jour avec setup.fish'; exit 1; }; export LICKINTOSH_REPO=" + q(repoDir) + " LICKINTOSH_ROOT_CMD=pkexec; exec sh \"$t\" \"$@\""
         runMain(kind, ["sh", "-c", script, "sh"].concat(args))
     }
 

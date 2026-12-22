@@ -4,6 +4,7 @@
 #   lickintosh-plugin rebuild [--no-qml] [--qml-only] [--no-load] [--no-restart]
 #                                                      compile le plugin et le module QML, les installe, recharge le plugin
 #                                                      et relance le shell s'il tourne
+#   lickintosh-plugin load                             decharge toute copie chargee puis charge le plugin installe
 #   lickintosh-plugin status                           etat de l'installation
 #
 # A relancer apres chaque mise a jour de Hyprland : le plugin est lie a sa version (ABI).
@@ -11,9 +12,11 @@
 PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 export PATH
 
-DATA="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh"
+LK=lickintosh
+[ "${LICKINTOSH_DEV:-}" = 1 ] && LK=lickintosh-dev
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/$LK"
 SO="$DATA/plugins/lickintosh_blur.so"
-QML="$HOME/.local/lib/lickintosh/qml"
+QML="$HOME/.local/lib/$LK/qml"
 BUILD="$DATA/build"
 
 SELF="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
@@ -28,13 +31,28 @@ if [ -z "$repo" ] || [ ! -f "$repo/plugin/CMakeLists.txt" ]; then
 fi
 
 usage() {
-    echo "usage: lickintosh-plugin [rebuild [--no-qml] [--no-load] | status]" >&2
+    echo "usage: lickintosh-plugin [rebuild [--no-qml] [--no-load] | load | status]" >&2
     exit 2
 }
 
 loaded() {
     command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] &&
         hyprctl plugin list 2>/dev/null | grep -q lickintosh_blur
+}
+
+load_plugin() {
+    [ -f "$SO" ] || { echo "lickintosh-plugin: plugin non compile : $SO" >&2; return 1; }
+    for pid in $(pgrep -x Hyprland; pgrep -x hyprland); do
+        sed -n 's|^[^/]*\(/.*lickintosh_blur[^/]*\.so\)\( (deleted)\)\{0,1\}$|\1|p' "/proc/$pid/maps" 2>/dev/null
+    done | sort -u | while IFS= read -r old; do
+        hyprctl plugin unload "$old" >/dev/null 2>&1
+    done
+    hyprctl plugin unload "$SO" >/dev/null 2>&1
+    live="$DATA/plugins/live"
+    mkdir -p "$live" && rm -f "$live"/lickintosh_blur-*.so
+    new="$live/lickintosh_blur-$(date +%s%N).so"
+    cp -f "$SO" "$new" || return 1
+    hyprctl plugin load "$new" 2>&1 | grep -qx ok
 }
 
 status() {
@@ -132,8 +150,7 @@ rebuild() {
     fi
 
     if [ "$load" -eq 1 ] && command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-        hyprctl plugin unload "$SO" >/dev/null 2>&1
-        if hyprctl plugin load "$SO" >/dev/null 2>&1; then
+        if load_plugin; then
             echo "plugin recharge dans la session en cours"
         else
             echo "lickintosh-plugin: le plugin n'a pas pu etre charge dans la session en cours (voir : hyprctl plugin list)" >&2
@@ -161,5 +178,6 @@ restart_shell() {
 case "${1:-rebuild}" in
     rebuild) [ "$#" -gt 0 ] && shift; rebuild "$@" ;;
     status) status ;;
+    load) load_plugin || { echo "lickintosh-plugin: chargement impossible (voir : hyprctl plugin list)" >&2; exit 1; } ;;
     *) usage ;;
 esac

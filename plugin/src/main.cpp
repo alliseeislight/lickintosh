@@ -162,6 +162,7 @@ static std::vector<UP<SScene>>  g_scenes;
 static std::vector<SExportBuf>  g_graveyard; // ressources GL à libérer quand le contexte est courant
 static wl_global*               g_global = nullptr;
 static bool                     g_loaded = false;
+static constexpr const char*    INSTANCE_ENV = "LICKINTOSH_BLUR_INSTANCE";
 static bool                     g_syncFinish = false; // LICKINTOSH_BLUR_SYNC=finish ou Lua sync("finish")
 
 static PFNEGLCREATEIMAGEKHRPROC               pEglCreateImage  = nullptr;
@@ -637,6 +638,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         throw std::runtime_error(std::format("[lickintosh_blur] ABI différente (Hyprland {} / plugin {})", HASH, CLIENT_HASH));
     }
 
+    const std::string PID = std::to_string(getpid());
+    if (const char* owner = getenv(INSTANCE_ENV); owner && PID == owner)
+        throw std::runtime_error("[lickintosh_blur] déjà chargé dans ce Hyprland depuis un autre chemin, seconde copie refusée");
+
     // Épingle le code du plugin en mémoire : des ressources Wayland de clients peuvent survivre
     // au déchargement (elles pointent vers nos fonctions de requête). Sans cela, un `destroy`
     // tardif d'un client appellerait du code déchargé.
@@ -648,6 +653,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (const char* e = getenv("LICKINTOSH_BLUR_SYNC"); e)
         g_syncFinish = std::string_view(e) == "finish";
     g_loaded = true;
+    setenv(INSTANCE_ENV, PID.c_str(), 1);
 
     g_global = wl_global_create(g_pCompositor->m_wlDisplay, &lickintosh_blur_manager_v1_interface, 1, nullptr, bindManager);
     if (!g_global)
@@ -715,5 +721,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
         g_gbm = nullptr;
     }
     g_loaded = false;
+    unsetenv(INSTANCE_ENV);
     BLOG("déchargé");
 }

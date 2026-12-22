@@ -8,7 +8,8 @@ DEV="$CONF/lickintosh-dev"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh"
 DEVROOT="$DATA/dev"
 DEVREPO="$DEVROOT/repo"
-DEFAULT_MANAGED="shell.qml settings.qml installer.qml components services ui tools assets"
+DEVDATA="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh-dev"
+HYPR_DEV="$HOME/.config/hypr-dev"
 
 repo="${LICKINTOSH_REPO:-}"
 if [ -z "$repo" ] && [ -f "$DATA/repo" ]; then
@@ -38,50 +39,38 @@ need_repo() {
     [ -n "$repo" ] && [ -d "$repo/.git" ] || fail "depot Git introuvable (LICKINTOSH_REPO ou $DATA/repo)"
 }
 
-managed_list() {
-    list=""
-    if [ -f "$2/setup.fish" ]; then
-        list="$(sed -n 's/^set -g managed //p' "$2/setup.fish" | head -n 1)"
+install_source() {
+    src="$1"
+    command -v fish >/dev/null 2>&1 || fail "fish introuvable : setup.fish en a besoin"
+    if ! grep -q LICKINTOSH_DEV "$src/setup.fish" 2>/dev/null; then
+        [ "$src" = "$DEVREPO" ] || fail "ce clone n'a pas le mode dev dans setup.fish : mets-le a jour"
+        base="$(base_repo)"
+        grep -q LICKINTOSH_DEV "$base/setup.fish" 2>/dev/null || fail "la base n'a pas le mode dev : git pull puis ./setup.fish"
+        echo "source anterieure au mode dev : setup.fish et les scripts d'installation viennent de la base"
+        cp "$base/setup.fish" "$src/setup.fish"
+        cp "$base/src/tools/lickintosh-plugin" "$base/src/tools/lickintosh-start" "$src/src/tools/"
     fi
-    [ -n "$list" ] || list="$DEFAULT_MANAGED"
-    case " $list " in
-        *" assets "*) ;;
-        *) list="$list assets" ;;
-    esac
-    printf '%s\n' "$list"
-}
-
-deploy() {
-    tmp="$DEV.new"
-    rm -rf "$tmp"
-    mkdir -p "$tmp" || fail "impossible de creer $tmp"
-    for e in $(managed_list "$1" "$(dirname "$1")"); do
-        [ -e "$1/$e" ] && cp -a "$1/$e" "$tmp/$e"
-    done
-    [ -f "$tmp/shell.qml" ] || { rm -rf "$tmp"; fail "source invalide : shell.qml absent"; }
-    printf '%s\n' "$2" > "$tmp/.dev-source"
-    rm -rf "$DEV.old"
-    [ -e "$DEV" ] && mv "$DEV" "$DEV.old"
-    mv "$tmp" "$DEV" || fail "impossible d'installer $DEV"
-    rm -rf "$DEV.old"
-    echo "installe dans $DEV : $2"
-}
-
-set_source_repo() {
     mkdir -p "$DEVROOT"
-    printf '%s\n' "$1" > "$DEVROOT/repo-path"
+    printf '%s\n' "$src" > "$DEVROOT/repo-path"
+    LICKINTOSH_DEV=1 fish "$src/setup.fish" --cli --yes --reinstall --plugin-local --no-launch || fail "installation de la version de test echouee"
+    printf '%s\n' "$2" > "$DEV/.dev-source"
+    echo "--- installe ---"
+    for f in "$DEV/shell.qml" "$HYPR_DEV/hyprland.lua" "$DEVDATA/plugins/lickintosh_blur.so" "$HOME/.local/lib/lickintosh-dev/qml/Lickintosh/Blur/qmldir" "$DEVDATA/bin/lickintosh-fxd"; do
+        if [ -e "$f" ]; then
+            echo "$(date -r "$f" '+%F %T')  $f"
+        else
+            echo "absent : $f"
+        fi
+    done
 }
 
-deploy_sha() {
+extract() {
     work="$(mktemp -d)" || fail "mktemp a echoue"
     git -C "$repo" archive "$1" | tar -x -C "$work" || { rm -rf "$work"; fail "extraction de $1 impossible"; }
     mkdir -p "$DEVROOT"
-    rm -rf "$DEVREPO.old"
-    [ -e "$DEVREPO" ] && mv "$DEVREPO" "$DEVREPO.old"
+    rm -rf "$DEVREPO"
     mv "$work" "$DEVREPO" || fail "impossible d'installer $DEVREPO"
-    rm -rf "$DEVREPO.old"
-    set_source_repo "$DEVREPO"
-    deploy "$DEVREPO/src" "$2 @ $(git -C "$repo" rev-parse --short "$1")"
+    install_source "$DEVREPO" "$2 @ $(git -C "$repo" rev-parse --short "$1")"
 }
 
 base_repo() {
@@ -92,47 +81,31 @@ base_repo() {
     fi
 }
 
-plugin_rebuild() {
-    [ -f "$1/plugin/CMakeLists.txt" ] || fail "plugin/ introuvable dans $1"
-    tool="$1/src/tools/lickintosh-plugin"
-    [ -f "$tool" ] || tool="$STABLE/tools/lickintosh-plugin"
-    LICKINTOSH_REPO="$1" sh "$tool" rebuild --no-restart
+hypr_pid() {
+    pgrep -u "$(id -u)" -x Hyprland | head -n 1
 }
 
-plugin_sync() {
-    srcrepo="$(cat "$DEVROOT/repo-path" 2>/dev/null)"
-    id="$(cat "$DEV/.dev-source" 2>/dev/null)"
-    if [ ! -f "$srcrepo/plugin/CMakeLists.txt" ]; then
-        echo "plugin : absent de la source, inchange"
-        return 0
-    fi
-    if [ "$1" != "force" ] && [ -f "$DEVROOT/plugin-built" ] && [ "$(cat "$DEVROOT/plugin-built")" = "$id" ]; then
-        echo "plugin : deja compile pour cette source"
-        return 0
-    fi
-    echo "plugin : compilation du plugin, du module QML et de lickintosh-fxd depuis $srcrepo/plugin (plusieurs minutes possibles)"
-    plugin_rebuild "$srcrepo" || fail "compilation du plugin echouee"
-    printf '%s\n' "$id" > "$DEVROOT/plugin-built"
-    echo "plugin : compile et charge"
+default_config() {
+    orig="$(tr '\0' '\n' < "/proc/$(hypr_pid)/environ" 2>/dev/null | sed -n 's/^HYPRLAND_CONFIG=//p')"
+    printf '%s\n' "${orig:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua}"
 }
 
-report() {
-    echo "--- etat de l'installation ---"
-    echo "source : $(cat "$DEV/.dev-source" 2>/dev/null)"
-    echo "depot  : $(cat "$DEVROOT/repo-path" 2>/dev/null)"
-    for f in "$DATA/plugins/lickintosh_blur.so" "$DATA/bin/lickintosh-fxd"; do
-        if [ -e "$f" ]; then
-            echo "$(date -r "$f" '+%F %T')  $f"
-        else
-            echo "absent : $f"
-        fi
+switch_config() {
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1 || fail "pas dans une session Hyprland"
+    if tr '\0' '\n' < "/proc/$(hypr_pid)/cmdline" 2>/dev/null | grep -qxE -- '-c|--config'; then
+        fail "Hyprland a ete lance avec --config : le chemin ne peut pas etre change a chaud"
+    fi
+    hyprctl eval "hl.env(\"HYPRLAND_CONFIG\", \"$1\")" >/dev/null || fail "hyprctl eval a echoue"
+    hyprctl reload full-reset >/dev/null || fail "hyprctl reload a echoue"
+    echo "config Hyprland : $1"
+    sleep 2
+    hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d;/no errors/d;s/^/erreur hypr : /'
+}
+
+unload_plugins() {
+    for so in $(sed -n 's|^[^/]*\(/.*lickintosh_blur[^/]*\.so\)\( (deleted)\)\{0,1\}$|\1|p' "/proc/$(hypr_pid)/maps" 2>/dev/null | sort -u); do
+        hyprctl plugin unload "$so" >/dev/null 2>&1
     done
-    if [ -d "$DEV/assets/shaders/windowfx" ]; then
-        echo "shaders windowfx : $(ls "$DEV/assets/shaders/windowfx" | tr '\n' ' ')"
-    fi
-    if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-        hyprctl plugin list 2>/dev/null | grep -i "lickintosh" | sed 's/^/hyprland : /'
-    fi
 }
 
 stop_all() {
@@ -150,24 +123,15 @@ detach() {
     fi
 }
 
-launch_direct() {
-    state="${XDG_STATE_HOME:-$HOME/.local/state}/lickintosh"
-    mkdir -p "$state"
-    blur="$HOME/.local/lib/lickintosh/qml"
-    [ -d "$blur/Lickintosh/Blur" ] && export QML_IMPORT_PATH="$blur${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-    export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
-    export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
-    export QS_ICON_THEME="${QS_ICON_THEME:-MacTahoe-dark}"
-    detach sh -c 'exec qs -c "$1" >>"$2" 2>&1' sh "$1" "$state/shell-dev.log"
-}
-
-launch() {
-    if grep -q LICKINTOSH_NAME "$STABLE/tools/lickintosh-start" 2>/dev/null; then
-        LICKINTOSH_NAME="$1" detach sh "$STABLE/tools/lickintosh-start"
-    elif [ "$1" = "lickintosh" ]; then
-        detach sh "$STABLE/tools/lickintosh-start"
+check_running() {
+    sleep 4
+    if pgrep -f "qs -c $1\$" >/dev/null 2>&1; then
+        echo "$2 lancee"
+        hyprctl plugin list 2>/dev/null | grep -i lickintosh | sed 's/^/hyprland : /'
     else
-        launch_direct "$1"
+        echo "$2 ne tourne pas, dernieres lignes du journal :" >&2
+        tail -n 15 "${XDG_STATE_HOME:-$HOME/.local/state}/lickintosh/$3" >&2 2>/dev/null
+        exit 1
     fi
 }
 
@@ -182,7 +146,7 @@ case "$1" in
                 need_repo
                 git -C "$repo" fetch -q origin "+refs/heads/$name:refs/remotes/origin/$name" || fail "branche introuvable sur origin : $name"
                 sha="$(git -C "$repo" rev-parse --verify -q "refs/remotes/origin/$name^{commit}")" || fail "branche introuvable : $name"
-                deploy_sha "$sha" "branche $name"
+                extract "$sha" "branche $name"
                 ;;
             pr)
                 num="$3"
@@ -192,48 +156,37 @@ case "$1" in
                 need_repo
                 git -C "$repo" fetch -q origin "pull/$num/head" || fail "pull request introuvable : $num"
                 sha="$(git -C "$repo" rev-parse --verify -q 'FETCH_HEAD^{commit}')" || fail "pull request introuvable : $num"
-                deploy_sha "$sha" "pull request $num"
+                extract "$sha" "pull request $num"
                 ;;
             local)
                 need_repo
                 [ -f "$repo/src/shell.qml" ] || fail "$repo/src/shell.qml introuvable"
-                set_source_repo "$repo"
-                deploy "$repo/src" "local ($repo)"
+                install_source "$repo" "local ($repo)"
                 ;;
             *) usage ;;
         esac
-        plugin_sync force
-        report
         ;;
     plugin)
         [ -f "$DEVROOT/repo-path" ] || fail "aucune version de test installee"
-        plugin_rebuild "$(cat "$DEVROOT/repo-path")" || fail "compilation du plugin echouee"
-        cat "$DEV/.dev-source" > "$DEVROOT/plugin-built" 2>/dev/null || : > "$DEVROOT/plugin-built"
-        echo "plugin de la source de test compile et installe"
+        src="$(cat "$DEVROOT/repo-path")"
+        LICKINTOSH_DEV=1 LICKINTOSH_REPO="$src" sh "$src/src/tools/lickintosh-plugin" rebuild --no-restart --no-load || fail "compilation du plugin echouee"
+        echo "plugin de la version de test compile (actif au prochain lancement)"
         ;;
     start)
-        [ -f "$DEV/shell.qml" ] || fail "aucune version de test installee"
-        plugin_sync
+        [ -f "$DEV/shell.qml" ] && [ -f "$HYPR_DEV/hyprland.lua" ] || fail "aucune version de test installee"
         stop_all
-        launch lickintosh-dev
-        sleep 3
-        if pgrep -f 'qs -c lickintosh-dev' >/dev/null 2>&1; then
-            echo "version de test lancee"
-            report
-        else
-            echo "la version de test ne tourne pas, derniere lignes de shell-dev.log :" >&2
-            tail -n 15 "${XDG_STATE_HOME:-$HOME/.local/state}/lickintosh/shell-dev.log" >&2 2>/dev/null
-            exit 1
-        fi
+        unload_plugins
+        switch_config "$HYPR_DEV/hyprland.lua"
+        LICKINTOSH_NAME=lickintosh-dev detach sh "$DEV/tools/lickintosh-start"
+        check_running lickintosh-dev "version de test" shell-dev.log
         ;;
     stable)
         [ -f "$STABLE/shell.qml" ] || fail "version de base introuvable : $STABLE"
         stop_all
-        if [ -f "$DEVROOT/plugin-built" ]; then
-            plugin_rebuild "$(base_repo)" && rm -f "$DEVROOT/plugin-built"
-        fi
-        launch lickintosh
-        echo "version de base lancee"
+        unload_plugins
+        switch_config "$(default_config)"
+        detach sh "$STABLE/tools/lickintosh-start"
+        check_running lickintosh "version de base" shell.log
         ;;
     status)
         if [ -f "$DEV/.dev-source" ]; then

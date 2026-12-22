@@ -3,7 +3,13 @@
 set -g repo (realpath (status dirname))
 set -g src $repo/src
 set -g qs_root ~/.config/quickshell
-set -g qs_name lickintosh
+set -g dev_mode 0
+set -g lk lickintosh
+if test "$LICKINTOSH_DEV" = 1
+    set -g dev_mode 1
+    set -g lk lickintosh-dev
+end
+set -g qs_name $lk
 set -g qs_dst $qs_root/$qs_name
 
 function _detect_lang
@@ -86,6 +92,7 @@ set -g fonts_dst ~/.local/share/fonts/SF
 set -g icons_dst ~/.icons
 set -g wallpapers_dst ~/Pictures/wallpapers
 set -g hypr_dst ~/.config/hypr
+test $dev_mode -eq 1; and set -g hypr_dst ~/.config/hypr-dev
 
 set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
 set -g managed shell.qml settings.qml installer.qml components services ui tools
@@ -1103,6 +1110,7 @@ mkdir -p ~/.local/share/lickintosh
 set -g repo_home ~/.config/lickintosh/repo
 set -l repo_real (realpath $repo)
 set -l home_real (realpath -m $repo_home)
+test $dev_mode -eq 1; and set home_real $repo_real
 if test "$repo_real" = "$home_real"
     set -g repo_active $repo_real
 else
@@ -1135,7 +1143,8 @@ else
         msg "Depot : copie (sans .git) dans $repo_home"
     end
 end
-echo $repo_active >~/.local/share/lickintosh/repo
+mkdir -p ~/.local/share/$lk
+echo $repo_active >~/.local/share/$lk/repo
 
 set -l want_gui 0
 if set -q _flag_gui
@@ -1521,13 +1530,20 @@ else
         cp -f $f $dst; and set hypr_copied (math $hypr_copied + 1)
     end
     msg "    $hypr_copied fichier(s) installe(s)"
+    if test $dev_mode -eq 1
+        for f in $hypr_dst/hyprlua/programs.lua
+            sed -i -e 's|sh ~/.config/quickshell/lickintosh/|LICKINTOSH_NAME=lickintosh-dev sh ~/.config/quickshell/lickintosh-dev/|' $f
+        end
+        printf '%s\n' '-- version de test : le plugin est charge par lickintosh-dev' >$hypr_dst/hyprlua/plugins.lua
+        msg "    chemins adaptes a la version de test"
+    end
 end
 
 say "Plugin Hyprland (scene du compositeur pour le verre)"
 set -g plugin_changed 0
-set -l plug_root ~/.local/share/lickintosh
+set -l plug_root ~/.local/share/$lk
 set -l plug_so $plug_root/plugins/lickintosh_blur.so
-set -l plug_qml ~/.local/lib/lickintosh/qml
+set -l plug_qml ~/.local/lib/$lk/qml
 function plugin_missing
     for tool in cmake ninja pkg-config
         command -q $tool; or echo $tool
@@ -1582,7 +1598,7 @@ else
     end
     rm -f $plug_root/hyprpm-managed
     set -l use_hpm 1
-    if set -q _flag_plugin_local
+    if set -q _flag_plugin_local; or test $dev_mode -eq 1
         set use_hpm 0
     else if not set -q _flag_plugin_hyprpm; and not set -q assume_yes
         ask_strict "    Compiler le plugin avec hyprpm (recompilation automatique apres une mise a jour de Hyprland) ? Non : compilation locale"; or set use_hpm 0
@@ -1626,7 +1642,9 @@ else
         set -a warnings "plugin du verre : hyprpm en echec (voir ~/.local/state/lickintosh/hyprpm-update.log)"
     else
         test $use_hpm -eq 1; and msg "    hyprpm indisponible ou en echec : compilation locale du plugin"
-        run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
+        set -l load_opt
+        test $dev_mode -eq 1; and set load_opt --no-load
+        run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart $load_opt
         test $status -eq 0; and set plug_ok 1
     end
     if test $plug_ok -eq 1
@@ -1777,7 +1795,9 @@ if test (count $warnings) -gt 0
 end
 
 say "Rechargement de Hyprland"
-if set -q _flag_no_hypr
+if test $dev_mode -eq 1
+    msg "    version de test : la bascule se fait au lancement (lickintosh-dev start)"
+else if set -q _flag_no_hypr
     msg "    ignore (--no-hypr)"
 else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"; or not command -q hyprctl
     msg "    pas dans une session Hyprland, ignore"

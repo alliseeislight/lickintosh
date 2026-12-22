@@ -10,7 +10,7 @@ Singleton {
 
     reloadableId: "keyboardState"
 
-    readonly property string inputLuaPath: Quickshell.env("HOME") + "/.config/hypr/hyprlua/input.lua"
+    readonly property string inputLuaPath: (Quickshell.env("LICKINTOSH_HYPR") || (Quickshell.env("HOME") + "/.config/hypr")) + "/hyprlua/input.lua"
 
     readonly property var layoutOptions: [
         { id: "us",  variant: "",   label: "Américain (US)" },

@@ -40,7 +40,13 @@ if pgrep -u "$(id -u)" -fx '(.*/)?(qs|quickshell)( (-c|--config) (quickshell|lic
     exit 0
 fi
 
-SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh"
+LK=lickintosh
+[ "$NAME" = "lickintosh-dev" ] && LK=lickintosh-dev
+SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/$LK"
+export LICKINTOSH_DATA="$SHARE"
+if [ "$LK" = lickintosh-dev ]; then
+    export LICKINTOSH_HYPR="$HOME/.config/hypr-dev"
+fi
 PLUGIN_SO="$SHARE/plugins/lickintosh_blur.so"
 
 plugin_loaded() {
@@ -75,7 +81,7 @@ if [ -z "${QS_ICON_THEME:-}" ]; then
     done
 fi
 # Module QML optionnel Lickintosh.Blur (scène du compositeur via le plugin Hyprland, voir plugin/qml)
-for blur_dir in "$HOME/.local/lib/lickintosh/qml"; do
+for blur_dir in "$HOME/.local/lib/$LK/qml"; do
     if [ -d "$blur_dir/Lickintosh/Blur" ]; then
         export QML_IMPORT_PATH="$blur_dir${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
         break

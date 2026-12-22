@@ -10,7 +10,7 @@ Singleton {
     property bool enabled: true
     property var rectProvider: null
     property int openDuration: 520
-    readonly property string fxdPath: (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/lickintosh/bin/lickintosh-fxd"
+    readonly property string fxdPath: (Quickshell.env("LICKINTOSH_DATA") || (Quickshell.env("HOME") + "/.local/share/lickintosh")) + "/bin/lickintosh-fxd"
     readonly property string shaderDir: Quickshell.shellDir + "/assets/shaders/windowfx"
     property bool _running: false
 
