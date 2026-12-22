@@ -265,3 +265,10 @@ F|| retire|| removed|| eliminado||END
 F|| actif|| active|| activo||END
 F|| au lieu de || instead of || en lugar de ||END
 F||relance setup.fish||run setup.fish again||vuelve a ejecutar setup.fish||END
+E||Quickshell lance et stable (8 s sans erreur ni plantage)||Quickshell started and stable (8 s without errors or crashes)||Quickshell iniciado y estable (8 s sin errores ni fallos)||END
+E||Quickshell n'a pas demarre : la configuration ne se charge pas ou le shell plante||Quickshell did not start: the configuration fails to load or the shell crashes||Quickshell no se inicio: la configuracion no carga o el shell falla||END
+E||Quickshell tourne mais le dernier lancement a echoue ou plante en boucle : voir les erreurs ci-dessous||Quickshell is running but the last launch failed or keeps crashing: see the errors below||Quickshell esta en ejecucion pero el ultimo inicio fallo o se cierra en bucle: mira los errores de abajo||END
+F||journal complet : ||full log: ||registro completo: ||END
+F||Quickshell n'est pas stable apres 24 s : le lancement n'est pas confirme, lis ||Quickshell is not stable after 24 s: the launch is not confirmed, read ||Quickshell no es estable tras 24 s: el inicio no esta confirmado, lee ||END
+F||Quickshell n'a pas demarre (voir ||Quickshell did not start (see ||Quickshell no se inicio (mira ||END
+F||lancement de Quickshell non confirme (voir ||Quickshell launch not confirmed (see ||inicio de Quickshell no confirmado (mira ||END

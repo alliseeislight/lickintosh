@@ -82,6 +82,37 @@ end
 function qs_running
     pgrep -u (id -u) -f -- (qs_pattern) >/dev/null 2>&1
 end
+
+function shell_log_path
+    echo ~/.local/state/lickintosh/shell.log
+end
+
+function shell_log_size
+    set -l f (shell_log_path)
+    if test -f $f
+        wc -c < $f | string trim
+    else
+        echo 0
+    end
+end
+
+function shell_log_since --argument-names offset
+    set -l f (shell_log_path)
+    test -f $f; or return
+    set -l size (wc -c < $f | string trim)
+    test "$size" -lt "$offset" 2>/dev/null; and set offset 0
+    tail -c +(math $offset + 1) $f
+end
+
+function shell_log_last_session
+    set -l f (shell_log_path)
+    test -f $f; or return
+    awk '/lickintosh-start: starting qs \(attempt 1\)/ { n = NR } { l[NR] = $0 } END { for (i = (n ? n : 1); i <= NR; i++) print l[i] }' $f
+end
+
+function shell_log_failed --argument-names text
+    string match -qr 'Failed to load configuration|giving up|qs exited with code|Segmentation|terminate called' -- $text
+end
 set -g fonts_dst ~/.local/share/fonts/SF
 set -g icons_dst ~/.icons
 set -g wallpapers_dst ~/Pictures/wallpapers
@@ -894,7 +925,11 @@ function run_doctor
         d_bad "Quickshell ne tourne pas : sh $qs_dst/tools/lickintosh-start"
     end
     if test -f $log
-        set -l errs (grep -E 'ERROR|FATAL|invalid object|Segmentation|giving up' $log | tail -5)
+        set -l session (shell_log_last_session)
+        if qs_running; and shell_log_failed "$session"
+            d_bad "Quickshell tourne mais le dernier lancement a echoue ou plante en boucle : voir les erreurs ci-dessous"
+        end
+        set -l errs (printf '%s\n' $session | grep -E 'ERROR|FATAL|invalid object|Segmentation|giving up' | tail -5)
         if test (count $errs) -eq 0
             d_ok "aucune erreur grave dans $log"
         else
@@ -1816,13 +1851,40 @@ else
             qs_running; and pkill -u (id -u) -f -- (qs_pattern)
             sleep 0.5
         end
+        set -l log_before (shell_log_size)
         nohup sh $qs_dst/tools/lickintosh-start >/dev/null 2>&1 &
         disown
-        sleep 3
-        if qs_running
-            msg "    Quickshell lance"
+        set -l verdict wait
+        set -l stable 0
+        for n in (seq 1 24)
+            sleep 1
+            set -l fresh (shell_log_since $log_before)
+            if shell_log_failed "$fresh"
+                set verdict failed
+                break
+            end
+            if qs_running
+                set stable (math $stable + 1)
+            else
+                set stable 0
+            end
+            if test $stable -ge 8
+                set verdict ok
+                break
+            end
+        end
+        if test $verdict = ok
+            msg "    Quickshell lance et stable (8 s sans erreur ni plantage)"
+        else if test $verdict = failed
+            msg "    Quickshell n'a pas demarre : la configuration ne se charge pas ou le shell plante" >&2
+            for l in (shell_log_since $log_before | grep -E 'ERROR|FATAL|giving up|invalid object|Segmentation' | head -6)
+                msg "         $l" >&2
+            end
+            msg "    journal complet : "(shell_log_path) >&2
+            set -a warnings "Quickshell n'a pas demarre (voir "(shell_log_path)")"
         else
-            msg "    Quickshell s'est arrete juste apres le lancement : lis $qs_bin -c $qs_name log" >&2
+            msg "    Quickshell n'est pas stable apres 24 s : le lancement n'est pas confirme, lis "(shell_log_path) >&2
+            set -a warnings "lancement de Quickshell non confirme (voir "(shell_log_path)")"
         end
     end
 end
