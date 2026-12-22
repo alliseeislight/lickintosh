@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell.Services.Notifications
 import Quickshell
 import qs.services
+import qs.components.glass
 import qs.ui.topbar.menubar
 import qs.ui.topbar.notch
 import qs.ui.topbar.statusarea
@@ -64,6 +65,18 @@ Rectangle {
             if (NotifService.dndEnabled || !root.notchEnabled) return
             NotchState.notifyIncoming(notification.appName, notification.summary, notification.appIcon)
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: ShellConfig.options.topbar.background === "solid"
+        color: Theme.isLight ? "#d9f2f2f7" : "#d91c1c1e"
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: ShellConfig.options.topbar.background === "glass"
+        sourceComponent: BoxGlass { radius: 0 }
     }
 
     RowLayout {

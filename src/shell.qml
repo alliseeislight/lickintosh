@@ -15,6 +15,7 @@ import qs.ui.topbar
 import qs.ui.topbar.statusarea.controlcenter
 import qs.ui.topbar.menubar.applemenu
 import qs.ui.dock
+import qs.components.glass
 import qs.ui.topbar.statusarea.spotlight
 import qs.ui.osd
 import qs.ui.switcher
@@ -151,6 +152,11 @@ ShellRoot {
                 onTriggered: {
                     if (ShellConfig.options.menuBar.autoHide && !appRoot.anySubmenuOpened) topBarWindow._revealed = false
                 }
+            }
+
+            Loader {
+                active: ShellConfig.options.topbar.background === "glass"
+                sourceComponent: GlassBackdrop { element: "topbar"; gateEnabled: false }
             }
 
             TopBar {

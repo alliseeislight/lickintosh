@@ -35,6 +35,47 @@ ContentPage {
     }
 
     ContentSection {
+        title: I18n.tr("Fond de la barre")
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Repeater {
+                model: [
+                    { id: "none",  name: I18n.tr("Aucun") },
+                    { id: "solid", name: I18n.tr("Translucide uni") },
+                    { id: "glass", name: "Liquid Glass" }
+                ]
+
+                Rectangle {
+                    required property var modelData
+                    readonly property bool active: ShellConfig.options.topbar.background === modelData.id
+
+                    width: _bgText.implicitWidth + 24
+                    height: 28
+                    radius: 14
+                    color: active ? "#0a84ff" : Theme.fillRow
+
+                    CFText {
+                        id: _bgText
+                        anchors.centerIn: parent
+                        text: parent.modelData.name
+                        font.pixelSize: 13
+                        color: parent.active ? "#ffffff" : Theme.textPrimary
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ShellConfig.options.topbar.background = parent.modelData.id
+                    }
+                }
+            }
+        }
+    }
+
+    ContentSection {
         title: I18n.tr("Horloge")
 
         ConfigSwitch {
