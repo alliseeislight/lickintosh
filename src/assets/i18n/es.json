@@ -1283,5 +1283,14 @@
  "Météo": "Tiempo",
  "Lecture en cours": "Reproduciendo",
  "Recopie d'écran": "Duplicación de pantalla",
- "Contrôles du Control Center dans la barre": "Controles del Centro de control en la barra"
+ "Contrôles du Control Center dans la barre": "Controles del Centro de control en la barra",
+ "Écran entier": "Pantalla completa",
+ "Fenêtre": "Ventana",
+ "Zone": "Selección",
+ "Photo": "Foto",
+ "Capturer": "Capturar",
+ "Minuteur : %1 s": "Temporizador: %1 s",
+ "Pointeur": "Puntero",
+ "Presse-papiers": "Portapapeles",
+ "Enregistrement d'écran": "Grabación de pantalla"
 }

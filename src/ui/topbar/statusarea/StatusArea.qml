@@ -60,6 +60,7 @@ RowLayout {
         case "weather":       return weatherComp
         case "focus":         return focusComp
         case "nowplaying":    return nowPlayingComp
+        case "record":        return recordComp
         case "mirror":        return mirrorComp
         default:              return id.indexOf("qc:") === 0 ? controlComp : null
         }
@@ -496,6 +497,45 @@ RowLayout {
                 running: true
                 triggeredOnStart: true
                 onTriggered: if (!_mirProbe.running) _mirProbe.running = true
+            }
+        }
+    }
+
+    Component {
+        id: recordComp
+
+        Item {
+            implicitWidth: ScreenshotState.recording ? _recRow.implicitWidth : 0
+            implicitHeight: 16
+
+            Row {
+                id: _recRow
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 5
+                visible: ScreenshotState.recording
+
+                Rectangle {
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: "#FF453A"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: I18n.tr("Arrêter")
+                    font.pixelSize: 12
+                    font.family: "SF Pro Text"
+                    color: "#FFFFFF"
+                    renderType: Text.NativeRendering
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: ScreenshotState.recording
+                cursorShape: Qt.PointingHandCursor
+                onClicked: ScreenshotState.stopRecording()
             }
         }
     }

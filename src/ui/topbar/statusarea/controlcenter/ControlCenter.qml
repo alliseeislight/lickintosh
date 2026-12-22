@@ -471,13 +471,6 @@ Scope {
         }
     }
     Process { id: _shOn;       command: ["sh", "-c", "exec wf-recorder -f ~/Videos/screencast_$(date +%s).mp4"] }
-    Process {
-        id: _screenshotCmd
-        command: ["sh", "-c", "mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" - | tee ~/Pictures/Screenshots/$(date +%F_%T).png | wl-copy"]
-        stderr: SplitParser {
-            onRead: line => console.warn("Screenshot error: " + line)
-        }
-    }
 
     property bool _ccLoaderActive: false
     onOpenedChanged: {
@@ -1649,7 +1642,7 @@ Scope {
                                 MouseArea {
                                     anchors.fill: parent
                                     onClicked: {
-                                        _screenshotCmd.running = true
+                                        ScreenshotState.open("region")
                                     }
                                     onPressed: stageWidget.isPressed = true
                                     onReleased: stageWidget.isPressed = false

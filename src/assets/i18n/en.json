@@ -1005,5 +1005,14 @@
  "Focus": "Focus",
  "Lecture en cours": "Now playing",
  "Recopie d'écran": "Screen mirroring",
- "Contrôles du Control Center dans la barre": "Control Center controls in the menu bar"
+ "Contrôles du Control Center dans la barre": "Control Center controls in the menu bar",
+ "Écran entier": "Entire screen",
+ "Fenêtre": "Window",
+ "Zone": "Selection",
+ "Photo": "Photo",
+ "Capturer": "Capture",
+ "Minuteur : %1 s": "Timer: %1 s",
+ "Pointeur": "Pointer",
+ "Presse-papiers": "Clipboard",
+ "Enregistrement d'écran": "Screen recording"
 }

@@ -26,6 +26,7 @@ ContentPage {
         case "focus":         return I18n.tr("Focus")
         case "nowplaying":    return I18n.tr("Lecture en cours")
         case "mirror":        return I18n.tr("Recopie d'écran")
+        case "record":        return I18n.tr("Enregistrement d'écran")
         default:
             if (id.indexOf("qc:") === 0 && QuickControls.table[id.slice(3)])
                 return I18n.tr(QuickControls.table[id.slice(3)].title)

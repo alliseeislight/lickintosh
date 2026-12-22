@@ -1,6 +1,6 @@
 .pragma library
 
-var DEFAULT_ORDER = ["tray", "nowplaying", "focus", "mirror", "vpn", "btdevices", "volume", "battery", "bluetooth", "wifi", "keyboard", "weather", "spotlight", "controlcenter", "ai", "clock"]
+var DEFAULT_ORDER = ["tray", "record", "nowplaying", "focus", "mirror", "vpn", "btdevices", "volume", "battery", "bluetooth", "wifi", "keyboard", "weather", "spotlight", "controlcenter", "ai", "clock"]
 
 var DEFAULT_HIDDEN = ["nowplaying", "focus", "mirror", "vpn", "keyboard", "weather"]
 

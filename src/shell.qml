@@ -16,6 +16,7 @@ import qs.ui.topbar.statusarea.controlcenter
 import qs.ui.topbar.menubar.applemenu
 import qs.ui.dock
 import qs.components.glass
+import qs.ui.screenshot
 import qs.ui.topbar.statusarea.spotlight
 import qs.ui.osd
 import qs.ui.switcher
@@ -232,6 +233,8 @@ ShellRoot {
     }
     ControlGallery {}
     LazyLoader { active: appRoot.interfaceShown && !GameMode.enabled; DesktopLayer {} }
+    LazyLoader { active: appRoot.interfaceShown && ScreenshotState.active; ScreenshotOverlay {} }
+    LazyLoader { active: ScreenshotState.thumbVisible; ScreenshotThumb {} }
     WidgetGallery {}
     LazyLoader { active: appRoot.interfaceShown && ShellConfig.options.dockAppearance.enabled; Dock {} }
     WindowSwitcher {}
