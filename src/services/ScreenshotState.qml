@@ -13,7 +13,6 @@ Singleton {
     property int delay: 0
     property bool copyToClipboard: true
     property bool recordMic: false
-    property bool showPointer: false
     property bool recording: false
     property bool thumbVisible: false
     property string lastPath: ""

@@ -146,7 +146,6 @@ PanelWindow {
             anchors.fill: parent
             captureSource: win.screen
             live: false
-            paintCursors: ScreenshotState.showPointer
         }
 
         Rectangle {
@@ -330,12 +329,6 @@ PanelWindow {
                             var steps = [0, 3, 5, 10]
                             ScreenshotState.delay = steps[(steps.indexOf(ScreenshotState.delay) + 1) % steps.length]
                         }
-                    }
-                    Chip {
-                        visible: win.photo
-                        label: I18n.tr("Pointeur")
-                        on: ScreenshotState.showPointer
-                        onClicked: ScreenshotState.showPointer = !ScreenshotState.showPointer
                     }
                     Chip {
                         visible: win.photo
