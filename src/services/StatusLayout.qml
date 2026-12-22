@@ -8,6 +8,23 @@ Singleton {
     id: root
 
     readonly property var ids: O.DEFAULT_ORDER
+
+    readonly property var controlIds: root.order.filter(function (id) { return id.indexOf("qc:") === 0 })
+
+    function hasControl(id) {
+        return root.order.indexOf("qc:" + id) !== -1 && !root.isHidden("qc:" + id)
+    }
+
+    function setControl(id, on) {
+        var key = "qc:" + id
+        if (on) {
+            ShellConfig.options.topbar.statusOrder = O.addId(ShellConfig.options.topbar.statusOrder, key)
+            ShellConfig.options.topbar.statusHidden = O.toggleHidden(ShellConfig.options.topbar.statusHidden, key, false)
+        } else {
+            ShellConfig.options.topbar.statusOrder = O.removeId(ShellConfig.options.topbar.statusOrder, key)
+            ShellConfig.options.topbar.statusHidden = O.toggleHidden(ShellConfig.options.topbar.statusHidden, key, false)
+        }
+    }
     readonly property var order: O.normalize(ShellConfig.options.topbar.statusOrder)
     readonly property var visibleIds: O.visibleOrder(ShellConfig.options.topbar.statusOrder, ShellConfig.options.topbar.statusHidden)
 
@@ -25,7 +42,7 @@ Singleton {
 
     function reset() {
         ShellConfig.options.topbar.statusOrder = []
-        ShellConfig.options.topbar.statusHidden = []
+        ShellConfig.options.topbar.statusHidden = O.DEFAULT_HIDDEN.slice()
     }
 
     function trayIsHidden(id) {

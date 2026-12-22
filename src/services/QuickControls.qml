@@ -18,7 +18,7 @@ Singleton {
         for (var i = 0; i < items.length; i++) {
             if (root.ids.indexOf(items[i].type) !== -1) return true
         }
-        return false
+        return StatusLayout.controlIds.length > 0
     }
 
     readonly property var entries: root.ids.map(function(id) {

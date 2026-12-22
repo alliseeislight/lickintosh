@@ -1,6 +1,12 @@
 .pragma library
 
-var DEFAULT_ORDER = ["tray", "btdevices", "volume", "battery", "bluetooth", "wifi", "spotlight", "controlcenter", "ai", "clock"]
+var DEFAULT_ORDER = ["tray", "nowplaying", "focus", "mirror", "vpn", "btdevices", "volume", "battery", "bluetooth", "wifi", "keyboard", "weather", "spotlight", "controlcenter", "ai", "clock"]
+
+var DEFAULT_HIDDEN = ["nowplaying", "focus", "mirror", "vpn", "keyboard", "weather"]
+
+function isKnown(id) {
+    return DEFAULT_ORDER.indexOf(id) !== -1 || (id.indexOf("qc:") === 0 && id.length > 3)
+}
 
 function toArray(x) {
     var out = []
@@ -14,7 +20,7 @@ function normalize(order) {
     var src = toArray(order)
     for (var i = 0; i < src.length; i++) {
         var id = String(src[i])
-        if (DEFAULT_ORDER.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id)
+        if (isKnown(id) && out.indexOf(id) === -1) out.push(id)
     }
     for (var j = 0; j < DEFAULT_ORDER.length; j++) {
         if (out.indexOf(DEFAULT_ORDER[j]) === -1) out.push(DEFAULT_ORDER[j])
@@ -46,4 +52,14 @@ function toggleHidden(hidden, id, hide) {
 
 function isHidden(hidden, id) {
     return toArray(hidden).indexOf(id) !== -1
+}
+
+function addId(order, id) {
+    var list = normalize(order)
+    if (list.indexOf(id) === -1 && isKnown(id)) list.push(id)
+    return list
+}
+
+function removeId(order, id) {
+    return normalize(order).filter(function (x) { return x !== id })
 }

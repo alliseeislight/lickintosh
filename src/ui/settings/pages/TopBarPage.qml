@@ -20,7 +20,16 @@ ContentPage {
         case "controlcenter": return I18n.tr("Control Center")
         case "ai":            return I18n.tr("IA")
         case "clock":         return I18n.tr("Horloge")
-        default:              return id
+        case "keyboard":      return I18n.tr("Disposition du clavier")
+        case "vpn":           return I18n.tr("VPN")
+        case "weather":       return I18n.tr("Météo")
+        case "focus":         return I18n.tr("Focus")
+        case "nowplaying":    return I18n.tr("Lecture en cours")
+        case "mirror":        return I18n.tr("Recopie d'écran")
+        default:
+            if (id.indexOf("qc:") === 0 && QuickControls.table[id.slice(3)])
+                return I18n.tr(QuickControls.table[id.slice(3)].title)
+            return id
         }
     }
 
@@ -200,6 +209,22 @@ ContentPage {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: StatusLayout.reset()
+            }
+        }
+    }
+
+    ContentSection {
+        title: I18n.tr("Contrôles du Control Center dans la barre")
+
+        Repeater {
+            model: QuickControls.ids
+
+            delegate: ConfigOrderRow {
+                required property string modelData
+                showMove: false
+                text: I18n.tr(QuickControls.table[modelData].title)
+                checked: StatusLayout.hasControl(modelData)
+                onToggled: function(v) { StatusLayout.setControl(modelData, v) }
             }
         }
     }

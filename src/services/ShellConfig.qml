@@ -75,7 +75,7 @@ Singleton {
                 property int    barHeight:    30
                 property string background:   "none"
                 property list<string> statusOrder:  []
-                property list<string> statusHidden: []
+                property list<string> statusHidden: ["nowplaying", "focus", "mirror", "vpn", "keyboard", "weather"]
                 property list<string> trayHidden:   []
             }
 
