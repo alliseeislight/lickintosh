@@ -1267,5 +1267,10 @@
  "Impossible d'activer le point d'accès": "No se pudo activar el punto de acceso",
  "Aucune connexion VPN configurée dans NetworkManager": "No hay ninguna conexión VPN configurada en NetworkManager",
  "Afficher le Dock": "Mostrar el Dock",
- "Désactivé : le Dock n'est pas lancé du tout.": "Desactivado: el Dock no se inicia en absoluto."
+ "Désactivé : le Dock n'est pas lancé du tout.": "Desactivado: el Dock no se inicia en absoluto.",
+ "Ordre des icônes": "Orden de los iconos",
+ "Les icônes s'affichent de gauche à droite, la dernière est la plus à droite.": "Los iconos se muestran de izquierda a derecha; el último es el que queda más a la derecha.",
+ "Réinitialiser l'ordre": "Restablecer el orden",
+ "Appareils Bluetooth": "Dispositivos Bluetooth",
+ "Icônes des applications": "Iconos de las aplicaciones"
 }

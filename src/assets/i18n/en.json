@@ -987,5 +987,11 @@
  "Impossible d'activer le point d'accès": "Unable to start the hotspot",
  "Aucune connexion VPN configurée dans NetworkManager": "No VPN connection configured in NetworkManager",
  "Afficher le Dock": "Show the Dock",
- "Désactivé : le Dock n'est pas lancé du tout.": "Off: the Dock is not started at all."
+ "Désactivé : le Dock n'est pas lancé du tout.": "Off: the Dock is not started at all.",
+ "Ordre des icônes": "Icon order",
+ "Les icônes s'affichent de gauche à droite, la dernière est la plus à droite.": "Icons are shown from left to right; the last one is the rightmost.",
+ "Réinitialiser l'ordre": "Reset order",
+ "Appareils Bluetooth": "Bluetooth devices",
+ "Volume": "Volume",
+ "Icônes des applications": "App icons"
 }

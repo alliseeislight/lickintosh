@@ -1,10 +1,28 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.SystemTray
+import qs.components
 import qs.services
 import qs.ui.settings.widgets
 
 ContentPage {
     id: root
+
+    function statusLabel(id) {
+        switch (id) {
+        case "tray":          return I18n.tr("Icônes système (tray)")
+        case "btdevices":     return I18n.tr("Appareils Bluetooth")
+        case "volume":        return I18n.tr("Volume")
+        case "battery":       return I18n.tr("Batterie")
+        case "bluetooth":     return I18n.tr("Bluetooth")
+        case "wifi":          return I18n.tr("Wi-Fi")
+        case "spotlight":     return I18n.tr("Spotlight")
+        case "controlcenter": return I18n.tr("Control Center")
+        case "ai":            return I18n.tr("IA")
+        case "clock":         return I18n.tr("Horloge")
+        default:              return id
+        }
+    }
 
     ContentSection {
         title: I18n.tr("Notch")
@@ -101,6 +119,66 @@ ContentPage {
             text: I18n.tr("Spotlight")
             checked: ShellConfig.options.topbar.showSpotlight
             onToggled: function(v) { ShellConfig.options.topbar.showSpotlight = v }
+        }
+    }
+
+    ContentSection {
+        title: I18n.tr("Ordre des icônes")
+
+        CFText {
+            Layout.fillWidth: true
+            text: I18n.tr("Les icônes s'affichent de gauche à droite, la dernière est la plus à droite.")
+            font.pixelSize: 12
+            gray: true
+            wrapMode: Text.WordWrap
+        }
+
+        Repeater {
+            model: StatusLayout.order
+
+            delegate: ConfigOrderRow {
+                required property string modelData
+                required property int index
+                text: root.statusLabel(modelData)
+                checked: !StatusLayout.isHidden(modelData)
+                canMoveUp: index > 0
+                canMoveDown: index < StatusLayout.order.length - 1
+                onToggled: function(v) { StatusLayout.setHidden(modelData, !v) }
+                onMoveUp: StatusLayout.move(modelData, -1)
+                onMoveDown: StatusLayout.move(modelData, 1)
+            }
+        }
+
+        CFText {
+            Layout.fillWidth: true
+            text: I18n.tr("Réinitialiser l'ordre")
+            font.pixelSize: 14
+            color: "#0a84ff"
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: StatusLayout.reset()
+            }
+        }
+    }
+
+    ContentSection {
+        title: I18n.tr("Icônes des applications")
+        visible: SystemTray.items.values.length > 0
+
+        Repeater {
+            model: SystemTray.items.values
+
+            delegate: ConfigOrderRow {
+                required property var modelData
+                showMove: false
+                text: modelData.title && modelData.title.length > 0 ? modelData.title
+                    : modelData.tooltipTitle && modelData.tooltipTitle.length > 0 ? modelData.tooltipTitle
+                    : modelData.id
+                checked: !StatusLayout.trayIsHidden(modelData.id)
+                onToggled: function(v) { StatusLayout.setTrayHidden(modelData.id, !v) }
+            }
         }
     }
 

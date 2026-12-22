@@ -73,6 +73,9 @@ Singleton {
                 property bool showSpotlight:     true
                 property string clockFormat:  "ddd d MMM HH:mm"
                 property int    barHeight:    30
+                property list<string> statusOrder:  []
+                property list<string> statusHidden: []
+                property list<string> trayHidden:   []
             }
 
             property JsonObject dockAppearance: JsonObject {

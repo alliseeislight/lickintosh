@@ -26,79 +26,174 @@ RowLayout {
     property var hostWindow: null
     property int notifUnreadCount: 0
     property real barWidth: 0
+    property real otherWidth: 0
 
-
-    Item {
-        id: systemTrayItem
-        Layout.alignment: Qt.AlignVCenter
-        implicitWidth:  systemTray.implicitWidth
-        implicitHeight: systemTray.implicitHeight
-        visible: ShellConfig.options.topbar.showSystemTray && systemTray.implicitWidth > 0
-
-        SystemTray {
-            id: systemTray
-            anchors.fill: parent
-            hostWindow: root.hostWindow
-            maxWidth: Math.max(60, root.barWidth / 2 - otherControlsRowItem.implicitWidth - root.spacing)
+    function enabledFor(id) {
+        var t = ShellConfig.options.topbar
+        switch (id) {
+        case "tray":          return t.showSystemTray
+        case "bluetooth":     return t.showBluetooth
+        case "wifi":          return t.showWifi
+        case "spotlight":     return t.showSpotlight
+        case "controlcenter": return t.showControlCenter
+        case "ai":            return t.showAI
+        case "clock":         return t.clockVisible
+        default:              return true
         }
     }
 
-    Item {
-        id: otherControlsRowItem
-        Layout.alignment: Qt.AlignVCenter
-        implicitWidth:  otherControlsRow.implicitWidth
-        implicitHeight: otherControlsRow.implicitHeight
-
-        RowLayout {
-        id: otherControlsRow
-        anchors.fill: parent
-        spacing: 15
-
-        BTDeviceTray {
-            Layout.alignment: Qt.AlignVCenter
-            visible: implicitWidth > 0
+    function componentFor(id) {
+        switch (id) {
+        case "tray":          return trayComp
+        case "btdevices":     return btDevicesComp
+        case "volume":        return volumeComp
+        case "battery":       return batteryComp
+        case "bluetooth":     return bluetoothComp
+        case "wifi":          return wifiComp
+        case "spotlight":     return spotlightComp
+        case "controlcenter": return controlCenterComp
+        case "ai":            return aiComp
+        case "clock":         return clockComp
+        default:              return null
         }
+    }
 
-        Volume {
-            id: volumeIcon
-            Layout.alignment: Qt.AlignVCenter
-            onToggleVolume: (x) => root.toggleVolume(x)
+    function recalcOther() {
+        var w = 0
+        var n = 0
+        for (var i = 0; i < rep.count; i++) {
+            var l = rep.itemAt(i)
+            if (!l || !l.visible || l.statusId === "tray") continue
+            w += l.implicitWidth
+            n++
         }
+        root.otherWidth = w + n * root.spacing
+    }
 
-        Battery {
-            id: batteryIcon
+    Repeater {
+        id: rep
+        model: StatusLayout.visibleIds
+        onItemAdded: root.recalcOther()
+        onItemRemoved: root.recalcOther()
+
+        delegate: Loader {
+            required property string modelData
+            readonly property string statusId: modelData
             Layout.alignment: Qt.AlignVCenter
-            onToggleBattery: (x) => root.toggleBattery(x)
+            sourceComponent: root.componentFor(modelData)
+            visible: status === Loader.Ready && root.enabledFor(modelData) && implicitWidth > 0
+            onImplicitWidthChanged: root.recalcOther()
+            onVisibleChanged: root.recalcOther()
         }
+    }
 
-        Bluetooth {
-            id: btIcon
-            Layout.alignment: Qt.AlignVCenter
-            visible: ShellConfig.options.topbar.showBluetooth
-            MouseArea {
+    Component {
+        id: trayComp
+
+        Item {
+            implicitWidth:  systemTray.implicitWidth
+            implicitHeight: systemTray.implicitHeight
+
+            SystemTray {
+                id: systemTray
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggleBluetooth(btIcon.mapToItem(null, btIcon.width, 0).x)
+                hostWindow: root.hostWindow
+                maxWidth: Math.max(60, root.barWidth / 2 - root.otherWidth - root.spacing)
             }
         }
+    }
 
-        Wifi {
-            id: wifiIcon
-            Layout.alignment: Qt.AlignVCenter
-            visible: ShellConfig.options.topbar.showWifi
-            MouseArea {
+    Component {
+        id: btDevicesComp
+
+        Item {
+            implicitWidth:  btDevices.implicitWidth
+            implicitHeight: btDevices.implicitHeight
+
+            BTDeviceTray {
+                id: btDevices
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggleWifi(wifiIcon.mapToItem(null, wifiIcon.width, 0).x)
             }
         }
+    }
+
+    Component {
+        id: volumeComp
+
+        Item {
+            implicitWidth:  volumeIcon.implicitWidth
+            implicitHeight: volumeIcon.implicitHeight
+
+            Volume {
+                id: volumeIcon
+                anchors.fill: parent
+                onToggleVolume: (x) => root.toggleVolume(x)
+            }
+        }
+    }
+
+    Component {
+        id: batteryComp
+
+        Item {
+            implicitWidth:  batteryIcon.visible ? batteryIcon.implicitWidth : 0
+            implicitHeight: batteryIcon.implicitHeight
+
+            Battery {
+                id: batteryIcon
+                anchors.fill: parent
+                onToggleBattery: (x) => root.toggleBattery(x)
+            }
+        }
+    }
+
+    Component {
+        id: bluetoothComp
+
+        Item {
+            implicitWidth:  btIcon.implicitWidth
+            implicitHeight: btIcon.implicitHeight
+
+            Bluetooth {
+                id: btIcon
+                anchors.fill: parent
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleBluetooth(btIcon.mapToItem(null, btIcon.width, 0).x)
+                }
+            }
+        }
+    }
+
+    Component {
+        id: wifiComp
+
+        Item {
+            implicitWidth:  wifiIcon.implicitWidth
+            implicitHeight: wifiIcon.implicitHeight
+
+            Wifi {
+                id: wifiIcon
+                anchors.fill: parent
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleWifi(wifiIcon.mapToItem(null, wifiIcon.width, 0).x)
+                }
+            }
+        }
+    }
+
+    Component {
+        id: spotlightComp
 
         Item {
             id: spotlightBtn
-            width: 16
-            height: 16
-            Layout.alignment: Qt.AlignVCenter
-            visible: ShellConfig.options.topbar.showSpotlight
+            implicitWidth: 16
+            implicitHeight: 16
 
             property bool hovered: false
 
@@ -122,14 +217,16 @@ RowLayout {
                 onClicked: root.toggleSpotlight()
             }
         }
+    }
+
+    Component {
+        id: controlCenterComp
 
         MouseArea {
-            width: 14
-            height: 14
-            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 14
+            implicitHeight: 14
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            visible: ShellConfig.options.topbar.showControlCenter
             onClicked: root.toggleCC()
 
             VectorImage {
@@ -145,13 +242,15 @@ RowLayout {
                 }
             }
         }
+    }
+
+    Component {
+        id: aiComp
 
         Item {
             id: aiBtn
-            width: 16
-            height: 16
-            Layout.alignment: Qt.AlignVCenter
-            visible: ShellConfig.options.topbar.showAI
+            implicitWidth: 16
+            implicitHeight: 16
 
             property bool hovered: false
 
@@ -170,11 +269,13 @@ RowLayout {
                 onClicked: root.toggleAI()
             }
         }
+    }
+
+    Component {
+        id: clockComp
 
         Item {
             id: _clockWrap
-            Layout.alignment: Qt.AlignVCenter
-            visible: ShellConfig.options.topbar.clockVisible
             implicitWidth:  _clock.implicitWidth + (_badge.visible ? _badge.width + 4 : 0)
             implicitHeight: _clock.implicitHeight
 
@@ -213,7 +314,6 @@ RowLayout {
                 onEntered:    _clock.color = Qt.rgba(1, 1, 1, 0.70)
                 onExited:     _clock.color = "#FFFFFF"
             }
-        }
         }
     }
 }
