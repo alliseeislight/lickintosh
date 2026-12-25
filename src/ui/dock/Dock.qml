@@ -824,14 +824,19 @@ Scope {
                                     }
 
                                     onClicked: {
-                                        if (_inst.length > 0)
+                                        if (_inst.length > 0) {
+                                            _pinnedIcon.startBounce()
                                             dockRoot.cycleWindow(_groupKey, _inst)
-                                        else if (appCmd === "__launchpad__")
+                                        } else if (appCmd === "__launchpad__") {
+                                            _pinnedIcon.startBounce()
                                             LauncherState.openApplications()
-                                        else if (appCmd === "__settings-app__" || (appCmd === "" && modelData.name === "Settings"))
+                                        } else if (appCmd === "__settings-app__" || (appCmd === "" && modelData.name === "Settings")) {
+                                            _pinnedIcon.startBounce()
                                             dockRoot.launchSettingsApp()
-                                        else
+                                        } else {
+                                            _pinnedIcon.startLaunchBounce()
                                             dockRoot.launchDetached(appCmd)
+                                        }
                                     }
                                 }
                             }
@@ -872,7 +877,10 @@ Scope {
                                     isPinnedApp:   false
                                     instances:     modelData.instances
 
-                                    onClicked: dockRoot.cycleWindow(modelData.key, modelData.instances)
+                                    onClicked: {
+                                        startBounce()
+                                        dockRoot.cycleWindow(modelData.key, modelData.instances)
+                                    }
                                 }
                             }
 
@@ -916,7 +924,10 @@ Scope {
                                         dockRoot.reorderPinnedFiles(fromIndex, toIndex)
                                     }
 
-                                    onClicked: Quickshell.execDetached(["xdg-open", modelData.path])
+                                    onClicked: {
+                                        startBounce()
+                                        Quickshell.execDetached(["xdg-open", modelData.path])
+                                    }
                                 }
                             }
 
@@ -936,7 +947,10 @@ Scope {
                                 instances:     []
                                 menuMode:      "trash"
 
-                                onClicked: Quickshell.execDetached(["dolphin", "trash:/"])
+                                onClicked: {
+                                    _trashIcon.startBounce()
+                                    Quickshell.execDetached(["dolphin", "trash:/"])
+                                }
                             }
 
                             Item {
@@ -1436,6 +1450,62 @@ Scope {
         property int    orderIndex:    -1
         property int    dragGroupId:   0
         property int    maxOrderIndex: 0
+        property real   bounceOffset:  0
+        property bool   launching:     false
+
+        function startBounce() {
+            _bounceOnce.restart()
+        }
+
+        function startLaunchBounce() {
+            launching = true
+            _launchBounceTimer.restart()
+            if (!_launchBounce.running) _launchBounce.restart()
+        }
+
+        function stopLaunchBounce() {
+            launching = false
+            _launchBounceTimer.stop()
+            _launchBounce.stop()
+            _bounceSettle.restart()
+        }
+
+        Timer {
+            id: _launchBounceTimer
+            interval: 8000
+            repeat: false
+            onTriggered: iconItem.stopLaunchBounce()
+        }
+
+        SequentialAnimation {
+            id: _bounceOnce
+            NumberAnimation { target: iconItem; property: "bounceOffset"; to: 18; duration: 130; easing.type: Easing.OutCubic }
+            NumberAnimation { target: iconItem; property: "bounceOffset"; to: 0;  duration: 130; easing.type: Easing.InCubic }
+            NumberAnimation { target: iconItem; property: "bounceOffset"; to: 8;  duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { target: iconItem; property: "bounceOffset"; to: 0;  duration: 110; easing.type: Easing.InCubic }
+        }
+
+        SequentialAnimation {
+            id: _launchBounce
+            loops: Animation.Infinite
+            NumberAnimation { target: iconItem; property: "bounceOffset"; to: 24; duration: 180; easing.type: Easing.OutCubic }
+            NumberAnimation { target: iconItem; property: "bounceOffset"; to: 0;  duration: 180; easing.type: Easing.InCubic }
+            PauseAnimation { duration: 120 }
+        }
+
+        NumberAnimation {
+            id: _bounceSettle
+            target: iconItem
+            property: "bounceOffset"
+            to: 0
+            duration: 120
+            easing.type: Easing.OutQuad
+        }
+
+        onInstanceCountChanged: {
+            if (launching && instanceCount > 0)
+                stopLaunchBounce()
+        }
 
         readonly property int _visualShiftSlots: {
             if (!iconItem.reorderable || dockRoot.dragListId !== iconItem.dragGroupId || dockRoot.dragFromIndex < 0)
@@ -1451,6 +1521,7 @@ Scope {
 
         transform: Translate {
             x: iconItem._visualShiftSlots * (dockRoot.baseIconSize + dockRoot.iconSpacing)
+            y: -iconItem.bounceOffset
         }
 
         z: (iconItem.reorderable && dockRoot.dragListId === iconItem.dragGroupId &&

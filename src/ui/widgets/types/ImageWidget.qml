@@ -14,6 +14,7 @@ Item {
     readonly property var pool: WidgetState.imageChoices
     readonly property string fallback: root.widgetData && root.widgetData.image ? root.widgetData.image : ""
     readonly property real slideMs: 17000
+    readonly property bool cycling: root.widgetData ? root.widgetData.cycle !== false : true   // lickintosh-cycle
 
     property bool showA: true
     property bool pending: false
@@ -33,7 +34,7 @@ Item {
     }
 
     function pathForSlot(slot) {
-        if (root.pool.length === 0) return root.fallback
+        if (!root.cycling || root.pool.length === 0) return root.fallback
         return root.pool[(slot + root.offset()) % root.pool.length]
     }
 
@@ -67,6 +68,8 @@ Item {
     }
 
     onPoolChanged: { root.curSlot = -1; root.tick(false) }
+    onCyclingChanged: { root.curSlot = -1; root.tick(false) }
+    onFallbackChanged: { root.curSlot = -1; root.tick(false) }
     Component.onCompleted: root.tick(true)
 
     Timer {

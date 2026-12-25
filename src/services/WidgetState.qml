@@ -209,9 +209,18 @@ Singleton {
         var list = root.listOf(zone)
         var i = root.indexOfId(list, id)
         if (i < 0) return
-        list[i] = Object.assign({}, list[i], { image: path })
+        list[i] = Object.assign({}, list[i], { image: path, cycle: false })
         root.setList(zone, list)
     }
+    // lickintosh-cycle
+    function toggleCycle(zone, id) {
+        var list = root.listOf(zone)
+        var i = root.indexOfId(list, id)
+        if (i < 0) return
+        list[i] = Object.assign({}, list[i], { cycle: list[i].cycle === false })
+        root.setList(zone, list)
+    }
+
 
     function refreshImages() {
         if (!ShellConfig.ready) return
@@ -289,10 +298,13 @@ Singleton {
                 var picks = []
                 for (var k = 0; k < root.imageChoices.length; k++) {
                     var p = root.imageChoices[k]
-                    picks.push({ label: p.split("/").pop(), action: "image:" + p, checkable: true, checked: widget.image === p })
+                    picks.push({ label: p.split("/").pop(), path: p, action: "image:" + p,   // lickintosh-grid
+                     checkable: true, checked: widget.cycle === false && widget.image === p })
                 }
                 if (picks.length === 0) picks.push({ label: I18n.tr("Aucune image trouvée"), action: "none", disabled: true })
-                entries.push({ label: I18n.tr("Choisir une image"), children: picks })
+                entries.push({ label: "Cycle images", action: "cycle:toggle", checkable: true, checked: widget.cycle !== false })
+                if (root.imageChoices.length > 0) entries.push({ label: I18n.tr("Choisir une image"), thumbs: picks })
+                else entries.push({ label: I18n.tr("Aucune image trouvée"), action: "none", disabled: true })
             }
             var sizes = WidgetRegistry.sizesOf(resolved.type, resolved.variant)
             if (sizes.length > 1) {
@@ -318,6 +330,7 @@ Singleton {
         else if (action === "up") root.shiftWidget(zone, id, -1)
         else if (action === "down") root.shiftWidget(zone, id, 1)
         else if (action.indexOf("size:") === 0) root.resizeWidget(zone, id, action.slice(5))
+        else if (action === "cycle:toggle") root.toggleCycle(zone, id)
         else if (action.indexOf("image:") === 0) root.setImage(zone, id, action.slice(6))
         else if (action.indexOf("theme:") === 0) root.setTheme(zone, id, action.slice(6))
     }
